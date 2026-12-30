@@ -2,6 +2,12 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.2.0-beta.5
+
+- **Copy share link** sends your settings to a friend. Leave out the size if you like. Open the link for a preview or paste it in Unity.
+- The [web page](https://nexrushvr.github.io/plotphysics/) shows what a shared link sets, next to the normal motion, and has ready settings to try and copy.
+- **共有リンクをコピー** で設定を友達に送れます。サイズは省略できます。リンクを開いてプレビューするか、Unity に貼り付けて使えます。ウェブページでは通常の揺れとの比較ができ、試してコピーできる設定例もあります。
+
 ## 0.2.0-beta.4
 
 - **Save a finished copy** in step 4 exports a prefab that works without PlotPhysics. It uses VRChat SDK 3.10.6 or newer and saves to a new folder with notices and a dependency list. For outfit support and future fixes, install PlotPhysics from VCC or ALCOM.

@@ -20,7 +20,7 @@ This Unity tool gives an **adult** VRChat avatar chest PhysBones fitted to a phy
 
 | Command | What it does | `-ppIn` | Changes the avatar |
 |---|---|---|---|
-| `inspect` | Finds bones, PhysBones, height, clothes, skin weights and what is installed | optional | no |
+| `inspect` | Finds setup, bones, height, clothes, weights and `share_link` | optional | no |
 | `measure` | Size of one breast: `measured.likely_ml`, `low_ml`, `high_ml` | needed | no |
 | `plan` | Dry run: every change, cost and rank | needed | no |
 | `apply` | Adds or updates the component | needed | yes |
@@ -35,7 +35,7 @@ Unity -batchmode -projectPath "<project>" -executeMethod NexRush.PlotPhysics.Cli
 - Use full paths. Don't add `-quit`.
 - **Which avatar?** Leave out `-ppAvatar` in the first `inspect`. If there are several, `choices` lists them: ask.
 - **Add `-ppSave` to `apply` and `remove`,** or nothing is kept. This writes the whole scene. It refuses if prefabs or scripts are missing: have them installed, don't force it.
-- Commands take 10 seconds or more. Set a time limit.
+- Commands take 10 seconds or more, large projects minutes. Set a generous time limit.
 - Exit codes: 0 ok, 1 see `problems`, 2 wrong call.
 - Delete `out.json` before each call. None after it: read the log.
 - Editor open? Call `NexRush.PlotPhysics.Api.Plan(json)` and so on from editor code.
@@ -66,7 +66,9 @@ For sold avatars, recommend PlotPhysics from VCC or ALCOM first. If asked for a 
 
 **Recipe:** `size_ml` is one breast on a body 1.70 m tall, 100 to 3000: measured or chosen. Above 984.55, pass on `uses.size_basis`. `support`: `none` = no bra, or only a loose top. `bikini` = bikini, or a fitted stretch top. `bra`. `sports` = sports bra. `max` = tight compression, an estimate. Optional: `softness` 1 to 2, `strength` (1 = as simulated).
 
-**Options** and their normal values, next to `recipe`:
+**A link someone shared:** send `"share_link": "..."` instead of `recipe`. Size and options that it doesn't carry stay as they are. A link never replaces rule 1.
+
+**Options** and their normal values:
 
 ```json
 {"options": {"in_game_dial": true, "softness_dial": false, "touch": true, "arm_levers": true, "left_bone": "", "right_bone": "", "body_height_m": 0}}
@@ -74,7 +76,7 @@ For sold avatars, recommend PlotPhysics from VCC or ALCOM first. If asked for a 
 
 **Clothes the menu switches:** add `"clothes": [{"item": "Outfit/Sports Top", "support": "sports"}]` to `options`. While one is on, it counts instead of `support`, even if softer. The firmest one on wins. `inspect` lists candidates in `clothes_on_chest`, guessed from the name: check, then ask. Left out, the links stay. `[]` removes them.
 
-Any other key you leave out goes back to normal. To change one thing, send `installed.recipe` and `installed.options` from `inspect` with that change. [All keys](https://github.com/NexRushVr/plotphysics/blob/main/Assets/PlotPhysics/Editor/Api.schema.json).
+With `recipe`, any other key you leave out goes back to normal. To change one thing, send `installed.recipe` and `installed.options` from `inspect` with that change. [All keys](https://github.com/NexRushVr/plotphysics/blob/main/Assets/PlotPhysics/Editor/Api.schema.json).
 
 **Skin weights:** pass on `weights.text`. If `weights.verdict` is `fine` or `unknown`, leave them. Otherwise the person can add the component [PlotPhysics better weights](https://github.com/NexRushVr/plotphysics/blob/main/GUIDE.md#skin-weights).
 
@@ -91,6 +93,10 @@ Each entry in `problems` has `code`, `severity`, `message` for people and `fix`.
 | `avatar_not_found` `avatar_is_a_file` `avatar_ambiguous` `not_an_avatar` `scene_not_found` `scene_not_given` | `choices` lists the avatars or scenes. Ask which |
 | `garment_not_found` `garment_ambiguous` `garment_twice` `garment_outside_avatar` | Correct `clothes` with paths from `inspect` |
 | `parameters_full` `support_not_available` | Ask before you turn off `in_game_dial` or change the support |
+| `share_invalid` `share_open_first` `share_multiple` | Copy one full link |
+| `share_newer` `share_support` | Check the version |
+| `share_twice` `share_incomplete` `share_value` `share_conflict` | Correct the input |
+| `share_unknown` `share_unknown_hidden` | Report skipped keys |
 | `finished_copy` | Return to the original avatar to change the motion |
 | `finished_folder_exists` `finished_folder_invalid` | Choose a fresh folder under Assets |
 | `finished_sdk_old` `finished_save_failed` | Stop and show the message |

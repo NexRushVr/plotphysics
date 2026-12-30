@@ -48,6 +48,7 @@ namespace NexRush.PlotPhysics
             try
             {
                 var r = Request.Read(json); if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Problem("play_mode"); if (Twice.Found) throw new Problem("installed_twice");
+                if (r.share?.Warning != null) a.problems.Add(r.share.Warning);
                 var d = Find(avatar, avatarName ?? r.avatar); a.body.Add("avatar", About(d.gameObject));
                 if (command != "remove" && FinishedCopy.IsMarked(d.gameObject)) throw new Problem("finished_copy");
                 var scene = d.gameObject.scene; bool keep = save || r.save; var missing = command == "measure" || command == "verify" || command == "bake" ? null : SceneFile.Warning(scene); if (missing != null) a.problems.Add(missing);
@@ -98,7 +99,7 @@ namespace NexRush.PlotPhysics
         // ---- inspect ----
         static void Look(Answer a, VRCAvatarDescriptor d, Request r)
         {
-            var c = Installed(a, d); a.body.Add("installed", c ? State(c) : null);
+            var c = Installed(a, d); a.body.Add("installed", c ? State(c) : null); a.body.Add("share_link", c ? ShareLink.Write(c, true) : null);
             a.body.Add("available", new JsonObject { { "sizes_ml", Presets.Load().cases.Select(x => x.size_ml).Distinct().OrderBy(x => x).ToArray() }, { "supports", Presets.Keys.Where(k => Presets.Load().cases.Any(x => x.support == k)).ToArray() }, { "softness_min", Presets.Load().cases.SelectMany(x => x.readouts).Min(x => x.softness) }, { "softness_max", Presets.Load().cases.SelectMany(x => x.readouts).Max(x => x.softness) } });
             a.body.Add("synced_bits_used", Expressions.Used(d)); a.body.Add("synced_bits_max", VRCExpressionParameters.MAX_PARAMETER_COST); Bits(a, d);
             using (var t = new Trial(d.gameObject))
@@ -153,7 +154,7 @@ namespace NexRush.PlotPhysics
             using (var t = new Trial(d.gameObject))
             {
                 bool usable = true; foreach (var s in Setting.All) if (r.values[s.key] != null) try { s.set(t.component, r.values[s.key]); } catch (Problem p) { a.problems.Add(p); usable = false; }
-                foreach (var s in Setting.All) { object now = c ? s.get(c) : null, then = Wanted(s, t, r); if (!Setting.Same(now, then)) changes.Add(Change(s.key, now, then)); if (s.group == "options") ((JsonObject)settings["options"])[s.key] = then; }
+                foreach (var s in Setting.All) { object now = c ? s.get(c) : null, then = Wanted(s, t, r); if (!Setting.Same(now, then)) changes.Add(Change(s.key, now, then)); if (s.group == "options" || r.share != null) ((JsonObject)settings[s.group])[s.key] = then; }
                 a.body.Add("changes", changes.ToArray()); if (c && c.extraBones.Count > 0) a.problems.Add(new Problem("extra_bones_kept")); if (c && r.values["clothes"] == null && ApiClothes.Read(c).Length > 0) a.problems.Add(new Problem("clothes_kept", c.clothes.Where(x => x != null && x.item).Select(x => x.item.name).ToArray()));
                 if (usable) { t.MakeBones(r.adult); Expect(a, d, t, changes.Count == 0); }
             }
@@ -161,7 +162,7 @@ namespace NexRush.PlotPhysics
         static JsonObject[] Changes(Answer a) { return (JsonObject[])a.body["changes"]; }
         static JsonObject Change(string what, object from, object to) { return new JsonObject { { "setting", what }, { "from", from }, { "to", to } }; }
         /// <summary>The value as it will be read back. A bone or a garment given by its name turns into its full path.</summary>
-        static object Wanted(Setting s, Trial t, Request r) { return s.keep || s.key.EndsWith("_bone") && s.get(t.component) as string != "" ? s.get(t.component) : r.values[s.key]; }
+        static object Wanted(Setting s, Trial t, Request r) { return r.share != null && r.values[s.key] == null || s.keep || s.key.EndsWith("_bone") && s.get(t.component) as string != "" ? s.get(t.component) : r.values[s.key]; }
 
         /// <summary>What an upload with the settings on the copy would do. Builds the rig on the copy, so the numbers are counted and not estimated.</summary>
         /// <param name="on">These settings are on the avatar already, so there is nothing left to ask about.</param>

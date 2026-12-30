@@ -120,6 +120,12 @@ While one of these garments is on, its support counts instead, also if it is sof
 
 **Changed your mind?** Go back, change it, and press **Update my avatar**. As long as the window says "Not on your avatar yet", your avatar has the old values. Or press **Take it off**: your avatar is then as it was before.
 
+## Share your settings
+
+In step 4, press **Copy share link** and send the link to your friend. To leave out the size, clear the size checkbox first. **See it on the web page** opens the settings and preview.
+
+Your friend can use **Paste recipe** with the link or its code. A size you measured or set by hand can stay, with a button to take the shared size. Garment links, bones, dials and adult confirmation stay with each avatar.
+
 ## Save a finished copy
 
 ![Save a finished copy in step 4](docs/images/guide-4-finished.png)

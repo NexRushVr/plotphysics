@@ -21,7 +21,7 @@ namespace NexRush.PlotPhysics
         const string Menu = "Tools/" + ToolInfo.Name + "/Set up my avatar";
 
         [SerializeField] GameObject avatar; [SerializeField] string avatarPath = "", choices = ""; [SerializeField] int step; [SerializeField] float height; [SerializeField] bool adult, japanese, playing, ownSize, showChest; [SerializeField] Vector3 aim; [SerializeField] Quaternion aimTurn; [SerializeField] float aimSize;      // ownSize: measured or set by hand, so a recipe does not replace it without asking
-        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; VisualElement notYet; List<string[]> worn; bool more; Vector3 homeAt; Quaternion homeTurn; string move = ""; int wait; float offered; readonly List<string> pasted = new List<string>();
+        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; VisualElement notYet; List<string[]> worn; bool more, shareSize = true; Vector3 homeAt; Quaternion homeTurn; string move = ""; int wait; float offered; readonly List<string> pasted = new List<string>();
 
         [MenuItem(Menu)] static void OpenMenu() { Open(null); }
         /// <summary>Opens the window, for one avatar or for the one that is selected.</summary>
@@ -270,7 +270,24 @@ namespace NexRush.PlotPhysics
         /// <summary>Reads a recipe with the same reader as the JSON commands. What it does not name stays. Null when it went well; pasted then lists what changed, and offered is a size that waits for a yes.</summary>
         internal Problem Paste(string text)
         {
-            try { JsonObject o; try { o = Json.Read((text ?? "").Trim()) as JsonObject; } catch (FormatException) { o = null; } if (o == null || !o.Has("recipe")) return new Problem("recipe_missing"); var r = Request.Read(new JsonObject { { "schema", Api.Schema }, { "recipe", o } }.ToString()); pasted.Clear(); offered = 0; foreach (var s in Setting.All.Where(x => x.group == "recipe" && o.Has(x.key))) { object was = Group(s.key)[s.key], now = r.values[s.key]; if (now is string ? Equals(was, now) : Math.Abs(Convert.ToDouble(was) - Convert.ToDouble(now)) < 0.005 * Math.Max(1, Math.Abs(Convert.ToDouble(now)))) { if (s.key != "size_ml") Set(s.key, now); continue; } if (s.key == "size_ml" && ownSize) { offered = Convert.ToSingle(now); continue; } pasted.Add(Changed(s.key, was, now)); Set(s.key, now); } return null; }
+            try {
+                var link = ShareLink.TryRead(text);
+                if (link != null)
+                {
+                    pasted.Clear(); offered = 0;
+                    foreach (var s in Setting.All.Where(x => x.group == "recipe"))
+                    {
+                        object now = link.Value(s); if (now == null) continue;
+                        object was = Group(s.key)[s.key];
+                        if (s.key == "size_ml" && ownSize && !Equals(was, now)) { offered = Convert.ToSingle(now); continue; }
+                        if (!Equals(was, now)) pasted.Add(Changed(s.key, was, now));
+                        Set(s.key, now);
+                    }
+                    if (link.By != null) pasted.Add(T("share_by", link.By));
+                    if (link.Warning != null) pasted.Add(link.Warning.Sentence(japanese) + " " + link.Warning.Fix(japanese));
+                    return null;
+                }
+                JsonObject o; try { o = Json.Read((text ?? "").Trim()) as JsonObject; } catch (FormatException) { o = null; } if (o == null || !o.Has("recipe")) return new Problem("recipe_missing"); var r = Request.Read(new JsonObject { { "schema", Api.Schema }, { "recipe", o } }.ToString()); pasted.Clear(); offered = 0; foreach (var s in Setting.All.Where(x => x.group == "recipe" && o.Has(x.key))) { object was = Group(s.key)[s.key], now = r.values[s.key]; if (now is string ? Equals(was, now) : Math.Abs(Convert.ToDouble(was) - Convert.ToDouble(now)) < 0.005 * Math.Max(1, Math.Abs(Convert.ToDouble(now)))) { if (s.key != "size_ml") Set(s.key, now); continue; } if (s.key == "size_ml" && ownSize) { offered = Convert.ToSingle(now); continue; } pasted.Add(Changed(s.key, was, now)); Set(s.key, now); } return null; }
             catch (Problem p) { return p; }
         }
 
@@ -307,6 +324,13 @@ namespace NexRush.PlotPhysics
                 var f = new Foldout { text = T("details"), value = false, name = "details" }; page.Add(f); Text(f, T("on_upload"), "pp-group"); Text(f, T("adds", up["adds_constraints"], up["adds_physbones"])); if ((int)up["removes_physbones"] > 0) Text(f, T("removes", up["removes_physbones"])); if (up["adds_menu_entry"] != null) Text(f, T("adds_dial", up["adds_menu_entry"])); if ((int)up["adds_contacts"] > 0) Text(f, T("adds_contacts", up["adds_contacts"])); Text(f, T("constraint_tip") + " " + T("physbone_tip"), "pp-small");
                 Text(f, T("cost"), "pp-group"); var k = (JsonObject)a.body["cost"]; Line(f, "", T("before"), T("after")); Line(f, T("c_constraints"), k["constraints_before"], k["constraints_after"]); Line(f, T("c_physbones"), k["physbones_before"], k["physbones_after"]); if (!Equals(k["contacts_after"], 0)) Line(f, T("c_contacts"), k["contacts_before"], k["contacts_after"]); Line(f, T("c_bits", k["synced_bits_max"]), k["synced_bits_before"], k["synced_bits_after"]); Line(f, T("c_pc"), Rank(k["rank_pc_before"]), Rank(k["rank_pc_after"])); Line(f, T("c_android"), Rank(k["rank_android_before"]), Rank(k["rank_android_after"])); Text(f, T("rank_tip"), "pp-small"); foreach (var x in a.problems.Where(p => p.code == "mobile_limits_before" || p.code == "mobile_limits_accepted")) Text(f, x.Sentence(japanese), "pp-small").name = x.code;
             }
+            var include = new Toggle { text = T("share_size", N(Number("size_ml"))), value = shareSize, name = "share_size" };
+            include.RegisterValueChangedCallback(e => shareSize = e.newValue);
+            page.Add(include);
+            var share = Add(page, "pp-row");
+            Func<string> link = () => ShareLink.Write(s => Group(s.key)[s.key], shareSize);
+            Press(share, T("share_copy"), () => { SetupReport.Clipboard(link()); ReadyStep(T("share_copied"), null); }, T("share_tip"), "share_copy");
+            Press(share, T("share_see"), () => Application.OpenURL(link()), T("share_tip"), "share_see");
             Wrong("ready_wrong");
         }
 

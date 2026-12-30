@@ -59,6 +59,17 @@ namespace NexRush.PlotPhysics
             Add("avatar_not_found", 1, "No avatar{1} was found in the open scenes.", "Use a name from \"choices\", or open the scene that holds the avatar.", "開いているシーンにアバターが見つかりません。{0}", "\"choices\" の名前を使うか、アバターのあるシーンを開いてください。");
             Add("avatar_ambiguous", 1, "More than one avatar fits: {0}.", "Name one of them. If the names are the same, use the \"id\" from \"choices\", or rename one of them.", "当てはまるアバターが複数あります: {0}", "どれか 1 つを指定してください。同じ名前の場合は \"choices\" の \"id\" を使うか、片方の名前を変えてください。");
             Add("not_an_avatar", 1, "{0} is not an avatar: it has no VRC Avatar Descriptor.", "Choose the avatar's root object, or add a VRC Avatar Descriptor with the VRChat SDK.", "{0} はアバターではありません (VRC Avatar Descriptor がありません)。", "アバターの一番上のオブジェクトを選ぶか、VRChat SDK で VRC Avatar Descriptor を付けてください。");
+            Add("share_invalid", 2, "This is not a valid share link.", "Copy the link again.", "共有リンクの形式が正しくありません。", "リンクをコピーし直してください。");
+            Add("share_open_first", 2, "This address has no share settings.", "Open the link in your browser first, then copy the address.", "このアドレスには共有設定がありません。", "ブラウザーで開いてからアドレスをコピーしてください。");
+            Add("share_newer", 2, "This link was made with a newer PlotPhysics.", "Update PlotPhysics.", "このリンクは新しい PlotPhysics で作られました。", "PlotPhysics を更新してください。");
+            Add("share_multiple", 2, "There is more than one share link.", "Paste one link at a time.", "共有リンクが複数あります。", "一度に一つ貼り付けてください。");
+            Add("share_twice", 2, "The link sets {0} twice.", "Keep one value for each setting.", "リンクで {0} が重複しています。", "各設定に一つだけ値を指定してください。");
+            Add("share_incomplete", 2, "The link is missing {0}.", "Copy the full share link.", "リンクに {0} がありません。", "共有リンク全体をコピーしてください。");
+            Add("share_value", 2, "The link has an invalid value for {0}.", "Check the value or copy the link again.", "リンクの {0} の値が正しくありません。", "値を確認するかリンクをコピーし直してください。");
+            Add("share_support", 2, "This version does not know the support setting ({0}).", "Update PlotPhysics if the link is from a newer version.", "このバージョンはサポート設定（{0}）に対応していません。", "新しいバージョンのリンクなら PlotPhysics を更新してください。");
+            Add("share_conflict", 2, "The input has both recipe and share_link.", "Send only one of them.", "recipe と share_link が両方あります。", "どちらか一方を指定してください。");
+            Add("share_unknown_hidden", 0, "This link has settings this version cannot show. The motion can differ.", "Update PlotPhysics to use those settings.", "このリンクにはこのバージョンで表示できない設定があります。動きが異なる場合があります。", "設定を使うには PlotPhysics を更新してください。");
+            Add("share_unknown", 0, "This link also sets: {0}. The motion can differ.", "Update PlotPhysics to use those settings.", "このリンクには {0} の設定もあります。動きが異なる場合があります。", "設定を使うには PlotPhysics を更新してください。");
             Add("finished_copy", 1, "This avatar is a finished PlotPhysics copy.", "Open the original avatar to change the motion. Remove the setup component if you just added it to this copy.", "このアバターは PlotPhysics の完成コピーです。", "動きを変更するには元のアバターを開いてください。このコピーに設定コンポーネントを追加した場合は取り外してください。");
             Add("finished_dependencies", 0, "Some avatar files are outside the finished folder.", "See Dependencies.txt and include the listed avatar files when you distribute the prefab.", "一部のアバターファイルは完成コピーのフォルダー外にあります。", "Dependencies.txt を確認し、プレハブの配布時に一覧にあるアバターファイルを含めてください。");
             Add("finished_folder_invalid", 1, "Choose a new folder under Assets.", "Choose an existing parent folder and a new name.", "Assets 内に新しいフォルダーを指定してください。", "既存の親フォルダーと新しい名前を指定してください。");

@@ -22,6 +22,12 @@ namespace NexRush.PlotPhysics
         public static readonly Dictionary<string, string[]> All = new Dictionary<string, string[]>
         {
             { "title", new[] { "Set up my avatar", "アバターの設定" } },
+            { "share_copy", new[] { "Copy share link", "共有リンクをコピー" } },
+            { "share_size", new[] { "Include the size ({0} mL)", "サイズ（{0} mL）を含める" } },
+            { "share_see", new[] { "See it on the web page", "ウェブページで見る" } },
+            { "share_by", new[] { "Link made with PlotPhysics {0}.", "PlotPhysics {0} で作成されたリンクです。" } },
+            { "share_copied", new[] { "Share link copied.", "共有リンクをコピーしました。" } },
+            { "share_tip", new[] { "Shares the recipe. Garment links, bones, dials and adult confirmation stay with your avatar.", "レシピを共有します。衣装のリンク、ボーン、ダイヤル、成人確認はアバターに残ります。" } },
             { "finished_save", new[] { "Save a finished copy", "完成コピーを保存" } },
             { "finished_explain", new[] { "Save a new prefab that buyers can use without PlotPhysics.", "購入者が PlotPhysics なしで使える新しいプレハブを保存します。" } },
             { "finished_parent", new[] { "Choose where to create the finished folder", "完成コピーのフォルダーを作る場所を選択" } },

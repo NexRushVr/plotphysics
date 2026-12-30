@@ -13,7 +13,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The text that the test page copies.</summary>
         [Serializable] class Recipe { public int recipe; public float size_ml = -1, softness = -1, damping = -1, strength = -1, side_scale = -1, forward_scale = -1; public string support = ""; }
 
-        Skeleton found; PresetChoice preset; BuildError problem; bool made; string note; bool noteBad; float offered; bool tuning, stale = true;
+        Skeleton found; PresetChoice preset; BuildError problem; bool made; string note; bool noteBad; float offered; bool tuning, stale = true, shareSize = true;
 
         // Reading the skin of a large avatar takes a moment, so it is done after a change and not on every repaint.
         void OnEnable() { EditorApplication.hierarchyChanged += Stale; Undo.undoRedoPerformed += Stale; }
@@ -37,6 +37,13 @@ namespace NexRush.PlotPhysics
             if (preset != null) EditorGUILayout.HelpBox(preset.text, preset.clamped ? MessageType.Warning : MessageType.None);
             if (GUILayout.Button(new GUIContent("Open the step-by-step window", "The same settings with pictures, in four steps."))) SetupWindow.Open(s.gameObject);
             SetupReport.Button(s.gameObject);
+            bool japanese = SetupText.Japanese;
+            string Label(string key, params object[] args) => SetupText.Get(key, japanese, args);
+            shareSize = EditorGUILayout.ToggleLeft(Label("share_size", s.sizeMl.ToString("0")), shareSize);
+            if (GUILayout.Button(new GUIContent(Label("share_copy"), Label("share_tip"))))
+            { serializedObject.ApplyModifiedProperties(); SetupReport.Clipboard(ShareLink.Write(s, shareSize)); note = Label("share_copied"); noteBad = false; offered = 0; }
+            if (GUILayout.Button(new GUIContent(Label("share_see"), Label("share_tip"))))
+            { serializedObject.ApplyModifiedProperties(); Application.OpenURL(ShareLink.Write(s, shareSize)); }
             if (GUILayout.Button(new GUIContent("Paste recipe", "Fills in the settings you copied from the test page."))) { serializedObject.ApplyModifiedProperties(); Undo.RecordObject(s, "Paste recipe"); noteBad = !Paste(s, SetupReport.Copied(), out note, out offered); EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); serializedObject.Update(); stale = true; }
             if (note != null) EditorGUILayout.HelpBox(note, noteBad ? MessageType.Error : MessageType.Info);
             if (note != null && offered > 0 && GUILayout.Button("Use " + offered.ToString("0") + " mL from the recipe")) { serializedObject.FindProperty("sizeMl").floatValue = offered; note = "Size: " + s.sizeMl.ToString("0") + " > " + offered.ToString("0") + " mL."; offered = 0; }
@@ -109,6 +116,27 @@ namespace NexRush.PlotPhysics
         public static bool Paste(PlotPhysics s, string text, out string message, out float offered)
         {
             offered = 0;
+            try
+            {
+                var link = ShareLink.TryRead(text);
+                if (link != null)
+                {
+                    foreach (var setting in Setting.All.Where(x => x.group == "recipe"))
+                    {
+                        var value = link.Value(setting);
+                        if (value == null) continue;
+                        if (setting.key == "size_ml" && Mathf.Abs(s.sizeMl / ToolInfo.DefaultSize - 1) > .001f)
+                        { if (Mathf.Abs((float)value / s.sizeMl - 1) > .005f) offered = (float)value; continue; }
+                        setting.set(s, value);
+                    }
+                    var ja = SetupText.Japanese;
+                    message = SetupText.Get("pasted", ja);
+                    if (link.By != null) message += "\n" + SetupText.Get("share_by", ja, link.By);
+                    if (link.Warning != null) message += "\n" + link.Warning.Sentence(ja) + " " + link.Warning.Fix(ja);
+                    return true;
+                }
+            }
+            catch (Problem p) { message = p.Sentence(SetupText.Japanese) + " " + p.Fix(SetupText.Japanese); return false; }
             Recipe r = null; try { r = JsonUtility.FromJson<Recipe>((text ?? "").Trim()); } catch (ArgumentException) { }
             if (r == null || r.recipe == 0) { message = "The clipboard does not hold a recipe. Press \"Copy recipe\" on the test page first."; return false; }
             if (r.recipe != 1) { message = "This recipe is newer than this version of " + ToolInfo.Name + ". Update the tool."; return false; }

@@ -57,8 +57,8 @@ namespace NexRush.PlotPhysics
     /// <summary>The input of a command after checking. Anything unknown is refused, so a typing error cannot pass unnoticed.</summary>
     internal class Request
     {
-        public string avatar, finishedFolder; public bool adult, save, saveAnyway, hasRecipe, hasOptions; public readonly Dictionary<string, object> values = new Dictionary<string, object>();   // every setting, missing ones at their normal value. Null = leave it as it is
-        static readonly string[] Top = { "schema", "avatar", "adult_confirmed", "recipe", "options", "save_scene", "save_with_missing_parts", "finished_folder" };
+        public ShareLink share; public string avatar, finishedFolder; public bool adult, save, saveAnyway, hasRecipe, hasOptions; public readonly Dictionary<string, object> values = new Dictionary<string, object>();   // every setting, missing ones at their normal value. Null = leave it as it is
+        static readonly string[] Top = { "schema", "avatar", "adult_confirmed", "recipe", "options", "save_scene", "save_with_missing_parts", "finished_folder", "share_link" };
 
         public static Request Read(string json)
         {
@@ -69,6 +69,15 @@ namespace NexRush.PlotPhysics
             r.avatar = (string)Typed<string>(o, "avatar", "text in quotes"); r.adult = Equals(Typed<bool>(o, "adult_confirmed", "true or false, without quotes"), true); r.save = Equals(Typed<bool>(o, "save_scene", "true or false"), true); r.saveAnyway = Equals(Typed<bool>(o, "save_with_missing_parts", "true or false"), true);
             r.finishedFolder = (string)Typed<string>(o, "finished_folder", "text in quotes");
             var recipe = (JsonObject)Typed<JsonObject>(o, "recipe", "an object in { }"); var options = (JsonObject)Typed<JsonObject>(o, "options", "an object in { }"); r.hasRecipe = recipe != null; r.hasOptions = options != null;
+            var link = (string)Typed<string>(o, "share_link", "text in quotes");
+            if (link != null)
+            {
+                if (recipe != null) throw new Problem("share_conflict");
+                r.share = ShareLink.Read(link);
+                r.hasRecipe = true;
+                foreach (var s in Setting.All)
+                    r.values[s.key] = s.group == "recipe" ? r.share.Value(s) : null;
+            }
             if (recipe != null)
             {
                 Keys(recipe, new[] { "recipe" }.Concat(Setting.All.Where(s => s.group == "recipe").Select(s => s.key)).ToArray()); var v = Typed<double>(recipe, "recipe", "the number 1"); if (v != null && (double)v != 1) throw new Problem("recipe_newer");

@@ -89,6 +89,8 @@ The parts it uses work on both.
 - On Android and iOS, VRChat allows 8 PhysBones. An avatar above such a limit loses all of them there, also those of hair and tail. If PlotPhysics would take yours above it, the window asks first, and an upload for Android or iOS stops. Turning off **React to hands** saves 2.
 - By VRChat's own counter these parts alone rate Excellent on PC, and Good or Medium on Quest. Your avatar's rank depends on everything on it.
 
+To send your settings to a friend, choose **Copy share link** in step 4. Untick **Include the size** to keep your size private. Your friend can use **Paste recipe** in Unity or open the link to see the settings on the web page. The link holds the feel, the kind of top and the size if you leave it ticked, never the names of your avatar, bones or clothes. The web page also has ready settings to try and copy.
+
 **Do you sell avatars?** Have buyers install PlotPhysics from VCC or ALCOM first for outfit support and updates. To offer a prefab buyers can use without the tool, choose **Save a finished copy** in step 4. It needs VRChat SDK 3.10.6 or newer. See the [guide](GUIDE.md#save-a-finished-copy) for what to include.
 
 ## Why
