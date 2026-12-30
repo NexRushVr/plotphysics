@@ -1,0 +1,8 @@
+* text=auto
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.unitypackage binary
+*.meta text eol=lf
+*.json text eol=lf

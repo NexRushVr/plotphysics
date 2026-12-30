@@ -1,0 +1,90 @@
+name: Report a problem
+description: PlotPhysics stops, looks wrong or doesn't do what you expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. Short answers are fine. You can write in your own language. 日本語でも大丈夫です。
+
+        **Everything here is public.** Remove names and file paths you don't want to share. Pictures and clips: adult characters only, and clothed. Please don't attach avatar files.
+
+        Seen it before? Look at [Something looks wrong](https://github.com/NexRushVr/plotphysics/blob/main/GUIDE.md#something-looks-wrong) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+      description: What did you see, and what did you expect? A short clip helps a lot. You can drag it into this box.
+      placeholder: "Example: the left side moves, the right side doesn't."
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - In Unity, while setting it up
+        - In Unity, in Play mode
+        - While uploading
+        - In VRChat, and I see it myself
+        - In VRChat, but only other people see it
+        - On the web page
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: since
+    attributes:
+      label: Since when?
+      options:
+        - Since I first set it up
+        - Since I updated PlotPhysics
+        - Since I changed the avatar, an outfit or another tool
+        - It comes and goes
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: without
+    attributes:
+      label: Does it also happen without PlotPhysics?
+      description: In Unity, duplicate your avatar with Ctrl+D, hide the original, press "Take it off" for the copy, then press Play.
+      options:
+        - No, only with PlotPhysics
+        - Yes, also without it
+        - I didn't try
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: PlotPhysics, VRChat SDK and Unity, and VRCFury and Modular Avatar if you use them. VCC and ALCOM show them.
+      placeholder: "Example: PlotPhysics 0.1.0-beta.1, SDK 3.10.6, Unity 2022.3.22, VRCFury 1.1557.0, no Modular Avatar"
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report
+      description: |
+        In Unity, open Tools > PlotPhysics > Set up my avatar, choose your avatar, press "Copy problem report" (問題レポートをコピー) and paste it here. It holds versions, settings and counts, no names and no paths.
+
+        Does the upload stop? Then also paste the text of Logs/PlotPhysics/last-build.txt from your project folder. It names bones and clothes, so read it first.
+
+        No such button? Copy the text in the box at the bottom of the component, and every line in the Unity Console that starts with [PlotPhysics]. A line can hold your avatar's name. Remove it if you like.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: PC or Quest?
+      options:
+        - PC
+        - Quest or Android
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: "For example: which clothes were on, the dial's position, your height in VRChat, clones or portals on the avatar, or another chest physics tool."

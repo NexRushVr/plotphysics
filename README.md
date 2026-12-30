@@ -1,0 +1,180 @@
+# PlotPhysics
+
+**Better chest physics for VRChat avatars, matched to physics research.** PlotPhysics is a free Unity tool that sets up your PhysBones to move like [NatuPy](https://github.com/mino-minomushi/NatuPy) by るー, a model fitted to finite-element simulations. Pick a size and what the character wears, then upload as usual. For adult characters only.
+
+**[Try it in your browser](https://nexrushvr.github.io/plotphysics/)** · [日本語](README.ja.md)
+
+It adds one component to your avatar and changes nothing else. Don't like it? Delete the component and upload again: your old PhysBones are back.
+
+> **AI-assisted:** built with help from AI coding tools.
+
+![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
+
+> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. Worn in VRChat with a headset by the author, on one avatar. Your avatar needs breast bones; step 1 tells you if it has them. See the [known limits](#known-limits).
+
+## Install
+
+You need Unity 2022.3 and the VRChat Avatars SDK 3.10.6 or newer. Nothing else.
+
+1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
+2. In the settings of VCC or ALCOM, turn on **Show pre-release packages**. PlotPhysics is a test version for now.
+3. Open your avatar project there and add **PlotPhysics**.
+
+**Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both.
+
+Try it on a copy of your project first.
+
+## Use it
+
+1. Open **Tools > PlotPhysics > Set up my avatar** and pick your avatar.
+2. Follow the four steps. The window can measure the size for you.
+3. Press **Put it on my avatar**, then **Preview**.
+4. Happy? Save and upload as usual. Not happy? Press **Take it off**.
+
+[Guide with pictures](GUIDE.md) · Using an AI agent? [AGENTS.md](AGENTS.md)
+
+Not sure what you like? Try it on the [web page](https://nexrushvr.github.io/plotphysics/), press **Copy recipe** there, then **Paste recipe** in the window.
+
+### What is worn
+
+Choose what the character wears:
+
+<!-- numbers:looks -->
+| Loose low-cut top, nothing under it | Bikini | Top over a bra | Sports bra |
+| --- | --- | --- | --- |
+| *No bra, or only a loose top* | *Bikini, or a fitted stretch top* | *Bra* | *Sports bra* |
+<!-- /numbers -->
+
+A loose, thin top gives no real support: under 1% less bounce when running. A tight, stretchy one holds roughly like a bikini. Both come from a separate cloth simulation, and the second is a rough estimate. The [web page](https://nexrushvr.github.io/plotphysics/) shows how much each one calms the movement at your size.
+
+**Clothes you switch in the game:** in step 3, under **More options**, press **Look for clothes on the chest** and check the support of each garment. While one is worn, the chest moves with that support. The firmest one wins. This costs no synced bits, but one contact per garment and one for each support they add. It works with every menu tool that switches the garment's object on and off. A garment that is hidden in another way, for example by its material, isn't noticed.
+
+### In VRChat
+
+You get a dial in your avatar's menu. The middle is what you set in Unity. Down is still, up is softest.
+
+## PC and Quest
+
+The parts it uses work on both.
+
+<!-- numbers:cost -->
+| Setup | Constraints | Synced bits |
+| --- | --- | --- |
+| **As installed,** one / two breast bones per side | 18 / 20 | 8 |
+| Without the in-game dial | 12 / 14 | 0 |
+<!-- /numbers -->
+
+- On the uploaded copy only, it replaces the chest's old PhysBones with one hidden PhysBone and these constraints, plus two PhysBones for touch. The old ones no longer count.
+- An avatar has 256 synced bits in total.
+- By VRChat's own counter these parts alone rate Excellent on PC, and Good or Medium on Quest. Your avatar's rank depends on everything on it.
+
+**Do you sell avatars?** You may use PlotPhysics on free and paid avatars. Ask buyers to install it through VCC or ALCOM first. If you pack the tool itself, include its LICENSE and NOTICE files. Leave your own PhysBones in place: without the tool, the avatar still builds with them, and one empty "missing script" entry stays on it.
+
+## Why
+
+Typical chest PhysBones move the same whatever the avatar wears and whatever its size. The simulation doesn't, and PlotPhysics follows the simulation. That is nobody's fault: one setting can't know the size and the clothes. This is the average movement in one dance clip, at 534 mL, with the arms held still:
+
+<!-- numbers:moves -->
+| | No bra or loose top | Bikini | Bra | Sports bra |
+| --- | --- | --- | --- | --- |
+| Simulation (NatuPy) | 12.4 mm | 7.7 mm | 5.3 mm | 3.0 mm |
+| Typical PhysBone settings | 11.8 mm | 11.8 mm | 11.7 mm | 11.7 mm |
+| **PlotPhysics** | 9.9 mm | 6.9 mm | 5.1 mm | 3.0 mm |
+<!-- /numbers -->
+
+Typical settings: rounded values that move like the middle one of 15 avatars' own chest PhysBones. Replayed in Unity, not in a headset.
+
+## How close is it
+
+NatuPy is a model fitted to detailed physics simulations of one adult body. It was compared with those simulations, **not with people**. VRChat can't run it on an avatar, so PlotPhysics copies its motion with parts that VRChat allows.
+
+0% means it moves like the simulation, 100% is no better than a chest that doesn't move.
+
+<!-- numbers:chart -->
+![Chart: on average PlotPhysics is closer to the simulation than each of the 15 avatars with their own chest PhysBones. Dances with still arms: 43% off, middle avatar 174%. Dances with real arms: 59% against 131%. Running: 59% against 143%.](docs/images/chart-close.png)
+
+The avatars come from one PC and are not a random sample. In 25 of 12,312 single comparisons an avatar's own setting was as good or better, mostly with a sports bra. Our weakest clip is the sway with real arms: 89% off, against 116% for the middle avatar.
+<!-- /numbers -->
+
+### A guess, or a matter of taste
+
+- **Strength** only multiplies the movement. 100% is what the simulation says.
+- **Softness** above 1 was never compared with a detailed simulation.
+- **Sizes in between** the nine tested ones are blended.
+- **Tops** come from a separate cloth simulation with [evolved-bra](https://github.com/Yu-muimi/evolved-bra). NatuPy has no case for them.
+- **Lying down, hanging upside down and raised arms** are outside what NatuPy was made for.
+- **The measured size** is an estimate. If the outline in the window doesn't fit your avatar, trust your eye.
+
+## Known limits
+
+- **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
+- Sizes go from 100 to 985 mL per side. Up to 200 mL, and in sports bras from 534 mL up, the match is weakest. NatuPy calls its own sports bra results not reliable yet.
+- Single hops come out too small, most of all in a loose top: there the chest moves a bit more than half as far as in the simulation (54 to 61% in our test). In swaying dances it is about 80%. Want more? Turn the dial up.
+- Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
+- After a teleport of 5 m the chest can swing out by up to 84 mm, 151 mm at the softest setting, for up to 1.3 seconds.
+- Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
+- Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
+- Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
+
+**Later:** better skin weights for the chest, in Unity and in Blender.
+
+## What happens to the PhysBones you have
+
+Two sets of physics on one chest would fight. So on the copy that is uploaded:
+
+- PhysBones on the breast bones are **replaced**, also the ones an outfit brings along. Their touch settings are kept.
+- PhysBones that start at the chest bone or higher up the skeleton are told to **skip** the breasts.
+- Ribbons and jewellery that hang below stay **as they are**.
+
+The component lists all of them before you upload. **Your scene and your files are not changed.** If you use another chest physics tool, remove it first and use one at a time.
+
+## Remove it
+
+1. Delete the PlotPhysics component from your avatar and upload again. Your old PhysBones are back, because they never left your scene.
+2. To remove the tool as well, remove **PlotPhysics** from the project in VCC or ALCOM. If you used the `.unitypackage`, delete the folder `Assets/PlotPhysics` instead.
+
+Keep this order. If the tool goes first, an empty "missing script" entry stays on the avatar. It does no harm, and Unity can remove it.
+
+## Good to know
+
+- **Adult characters only.** The data describes adult bodies. Nothing is built until you confirm it.
+- **No data is collected.** The tool needs no account and no internet. The web page loads nothing from other sites and keeps your settings in your browser.
+- As NatuPy asks: don't use it for medical decisions, or to claim what a garment does.
+- It works next to VRCFury, Modular Avatar and Avatar Optimizer, and needs none of them.
+- PlotPhysics is not affiliated with VRChat. VRChat didn't make or check it.
+- Something wrong? [Tell us here](https://github.com/NexRushVr/plotphysics/issues/new/choose).
+
+## Credits and licence
+
+None of the people below made, checked or endorsed PlotPhysics. Mistakes are ours.
+
+### Built on
+
+- **[NatuPy](https://github.com/mino-minomushi/NatuPy)** by るー ([@ru__ru__ru__ru](https://x.com/ru__ru__ru__ru)), MIT License. This is the motion that PlotPhysics copies. Our settings are fitted to its output, the size measuring uses its 19 rest points, and the web page runs its equations. Without it this tool would not exist.
+- **[evolved-bra](https://github.com/Yu-muimi/evolved-bra)** by Yu-muimi ([@Yu_muimi](https://x.com/Yu_muimi)), MIT License. We ran its simulation to find out how much a top holds.
+- **[gait-motion-lab](https://github.com/na-bey/gait-motion-lab)** by na-bey, MIT License. One of NatuPy's running motions is based on it, and the run on our web page takes its timing from that motion.
+
+### Ideas and research we learned from
+
+- **[OpenOPPAI](https://openoppai.com/)** by NyxYujin, a parody with a physics demo and sliders, demo code under the MIT License. It gave us the idea for our web page.
+- **[NeDO](https://github.com/zhojyu/nedo)** by Jingyu Zhou and others, a learned solver for cloth and other soft things ([paper](https://arxiv.org/abs/2612.31513)). We looked at it while working on tops.
+- **ノブりん ([@noburin_0000](https://x.com/noburin_0000))**, who shows tests [with cloth](https://x.com/noburin_0000/status/2137817627871613368) and [with contact](https://x.com/noburin_0000/status/2137867762408226869) on X.
+- The pictures of NatuPy and evolved-bra, where colour shows how far something moves or how firm the fabric is.
+
+### Similar free tools for VRChat
+
+- **[Softform](https://github.com/zillazh3/Softform)** by zillazh3, MIT License: PhysBone presets for breasts and glutes, with gravity and touch.
+- **[OpenOPPB](https://github.com/Harukoto-Project/OpenOPPB)** by Harukoto Project, Apache-2.0: chest PhysBones with sag, squish and sway, installed from a Unity menu.
+
+### Measurements on people
+
+We used these studies to compare NatuPy's movement with real people. The web page shows their numbers.
+
+- Milligan, Mills and Scurr 2014, [Breast support performance during short and prolonged running](https://ojs.ub.uni-konstanz.de/cpa/article/view/5917): how far it moves without a bra and in bras with low and high support.
+- Milligan and Scurr 2015, [Measurement of breast motion across the breast surface leads to better recommendations for breast support](https://ojs.ub.uni-konstanz.de/cpa/article/view/6486): the same at larger sizes, without a bra.
+- Risius and others 2017, [Understanding key performance indicators for breast support](https://doi.org/10.1080/02640414.2016.1194523): how far the body bounces while running without a bra.
+- White, Scurr and Mills 2013, [Breast support implications for female recreational athletes during steady-state running](https://ojs.ub.uni-konstanz.de/cpa/article/view/5600): bounce, step rate and turning of the upper body while running in a bra.
+
+### Licence
+
+PlotPhysics is free under the [MIT License](LICENSE), Copyright (c) 2026 NexRush. The licences of the work it contains are in [NOTICE](NOTICE). The title picture shows the author's own avatar and is not under the MIT License. Changes are listed in the [changelog](CHANGELOG.md).

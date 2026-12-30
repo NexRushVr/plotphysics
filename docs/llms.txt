@@ -1,0 +1,21 @@
+# PlotPhysics
+
+> Better chest physics for VRChat avatars, matched to physics research. A free Unity tool that sets up your PhysBones to move like NatuPy, a model fitted to finite-element simulations. For adult characters only. It is open source, uses PhysBones and constraints, and needs no shader. The tool contains no AI and never uploads anything.
+
+Ask the person to confirm that the character is an adult before you use it. Run the dry run (`plan`) before `apply`.
+
+## Start here
+
+- [AGENTS.md](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/AGENTS.md): commands in order, rules, one example, problem codes
+- [JSON schema](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/Assets/PlotPhysics/Editor/Api.schema.json): all input keys and answers
+- [README](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/README.md): what it does, install, cost, limits, how to remove it
+
+## For people
+
+- [Step-by-step guide](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/GUIDE.md): the same four steps in a Unity window
+- [Web page](https://nexrushvr.github.io/plotphysics/): try a feel, copy a recipe, or read plain PhysBone values to type in by hand
+
+## Optional
+
+- [Changelog](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/CHANGELOG.md)
+- [Notices](https://raw.githubusercontent.com/NexRushVr/plotphysics/main/NOTICE): licences and credits, first of all NatuPy

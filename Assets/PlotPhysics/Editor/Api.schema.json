@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NexRushVr/plotphysics/blob/main/Assets/PlotPhysics/Editor/Api.schema.json",
+  "title": "PlotPhysics commands, schema 1",
+  "description": "Use #/$defs/input for what you send and #/$defs/answer for what comes back. One input works for every command; a command checks all keys and ignores those it does not need.",
+  "$ref": "#/$defs/input",
+  "$defs": {
+    "input": {
+      "type": "object", "additionalProperties": false, "required": ["schema"],
+      "properties": {
+        "schema": {"const": 1},
+        "avatar": {"type": ["string", "null"], "description": "Name, path in the scene, or the id that inspect prints. May be left out if the open scene has one avatar."},
+        "adult_confirmed": {"type": ["boolean", "null"], "description": "A person's statement that this character is an adult. Needed as true for measure, plan and apply. Ask the person. Never fill it in yourself."},
+        "recipe": {"anyOf": [{"$ref": "#/$defs/recipe"}, {"type": "null"}]},
+        "options": {"anyOf": [{"$ref": "#/$defs/options"}, {"type": "null"}]},
+        "save_scene": {"type": ["boolean", "null"], "description": "Save the scene after apply or remove. Same as -ppSave. The old scene file is copied first, see scene_backup."},
+        "save_with_missing_parts": {"type": ["boolean", "null"], "description": "Save although scripts or prefabs of this scene are missing from the project. Unity can then lose their data, also on other avatars. Only if the person accepts that. Without it such a save is refused with save_would_lose_data."}
+      }
+    },
+    "recipe": {
+      "type": "object", "additionalProperties": false, "required": ["size_ml", "support"], "description": "The text that the web page copies. Needed for plan and apply.",
+      "properties": {
+        "recipe": {"const": 1, "description": "Version of the recipe."},
+        "size_ml": {"type": "number", "minimum": 20, "maximum": 5000, "description": "Volume of one breast in millilitres, on a body 1.70 m tall."},
+        "support": {"enum": ["none", "bikini", "bra", "sports"], "description": "What is worn when none of the linked clothes is on. none = no bra, or only a loose top. bikini = bikini, or a fitted stretch top. bra. sports = sports bra."},
+        "softness": {"type": "number", "minimum": 0.2, "maximum": 5, "default": 1, "description": "1 = average, 2 = twice as soft. Measured from 1 to 2."},
+        "damping": {"type": "number", "minimum": 0.1, "maximum": 10, "default": 1, "description": "Not used yet, leave it at 1."},
+        "strength": {"type": "number", "minimum": 0, "maximum": 5, "default": 1, "description": "1 = true to life, 0 = still."},
+        "side_scale": {"type": "number", "minimum": 0, "maximum": 5, "default": 1, "description": "Side to side, 1 = true to life."},
+        "forward_scale": {"type": "number", "minimum": 0, "maximum": 5, "default": 1, "description": "Forward and back, 1 = true to life."}
+      }
+    },
+    "options": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "in_game_dial": {"type": "boolean", "default": true, "description": "A dial in the avatar's menu. Costs 8 synced bits."},
+        "softness_dial": {"type": "boolean", "default": false, "description": "A second dial, 8 more bits."},
+        "touch": {"type": "boolean", "default": true, "description": "Hands can push the chest."},
+        "arm_levers": {"type": "boolean", "default": true, "description": "Follow arm swing: adds the small pull of swinging arms. 3 more constraints. Left out, with a note, if the avatar has no Humanoid rig."},
+        "clothes": {"type": "array", "items": {"$ref": "#/$defs/garment"}, "description": "While one of these is switched on, its support counts instead of support, also if it is softer; if several are on, the firmest one wins. Left out = the links that exist stay. [] = none."},
+        "left_bone": {"type": "string", "default": "", "description": "Path below the avatar as inspect prints it, or a name that occurs once. Empty = automatic. Left as the avatar sees it."},
+        "right_bone": {"type": "string", "default": "", "description": "See left_bone."},
+        "body_height_m": {"type": "number", "minimum": 0, "maximum": 100, "default": 0, "description": "0 = worked out from the view position."}
+      }
+    },
+    "garment": {
+      "type": "object", "additionalProperties": false, "required": ["item", "support"],
+      "properties": {
+        "item": {"type": "string", "minLength": 1, "description": "The object that is switched on and off with the garment: path below the avatar, or a name that occurs once."},
+        "support": {"enum": ["none", "bikini", "bra", "sports"]}
+      }
+    },
+    "problem": {
+      "type": "object", "required": ["code", "severity", "message", "fix", "about"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[a-z_]+$", "description": "Never changes its meaning. New codes may be added."},
+        "severity": {"enum": ["error", "note"]},
+        "message": {"type": "string"}, "fix": {"type": "string"},
+        "about": {"type": "array", "items": {"type": "string"}},
+        "suggested_left_bone": {"type": "string"}, "suggested_right_bone": {"type": "string"},
+        "choices": {"type": "array", "description": "Avatars or scenes to choose from."},
+        "differences": {"type": "array", "items": {"type": "object", "required": ["setting", "avatar_has", "you_asked_about"]}}
+      }
+    },
+    "settings": {
+      "type": "object", "required": ["recipe", "options"],
+      "properties": {"adult_confirmed": {"type": "boolean"}, "recipe": {"$ref": "#/$defs/recipe"}, "options": {"$ref": "#/$defs/options"}, "extra_bones": {"type": "integer"}}
+    },
+    "chest": {
+      "type": "object", "required": ["rig", "body_height_m", "layout", "left_bone", "right_bone", "chest_bone", "physbones_replaced"],
+      "properties": {
+        "rig": {"enum": ["humanoid", "other"]}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]},
+        "layout": {"enum": ["one_bone", "chain", "main_and_upper", "two_physbones", "other"]}, "layout_text": {"type": "string"}, "sharing_text": {"type": ["string", "null"]}, "bones_from": {"enum": ["names", "you"]},
+        "left_bone": {"type": "string"}, "right_bone": {"type": "string"}, "chest_bone": {"type": "string"},
+        "physbones_replaced": {"type": "array", "items": {"type": "string"}}, "physbones_that_skip_the_chest": {"type": "array", "items": {"type": "string"}}, "physbones_kept": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "answer": {
+      "type": "object", "required": ["schema", "tool", "command", "ok", "changed", "saved", "problems"],
+      "properties": {
+        "schema": {"const": 1}, "tool": {"const": "PlotPhysics"}, "command": {"type": "string"},
+        "ok": {"type": "boolean", "description": "True when no problem has the severity error."},
+        "changed": {"type": "boolean", "description": "True when this call changed the avatar in the open scene."},
+        "saved": {"type": "boolean", "description": "True when this call wrote the scene file."},
+        "scene_backup": {"type": "string", "description": "apply, remove: the copy of the scene file from before the save, seen from the project folder. The last five of each scene are kept."},
+        "problems": {"type": "array", "items": {"$ref": "#/$defs/problem"}},
+        "avatar": {"type": "object", "required": ["name", "path", "scene", "id"], "properties": {"id": {"type": ["string", "null"]}}},
+        "installed": {"anyOf": [{"$ref": "#/$defs/settings"}, {"type": "null"}], "description": "inspect, verify: what is on the avatar now. recipe and options can be sent back as they are."},
+        "available": {"type": "object", "properties": {"sizes_ml": {"type": "array", "items": {"type": "number"}}, "supports": {"type": "array", "items": {"type": "string"}}, "softness_min": {"type": "number"}, "softness_max": {"type": "number"}}},
+        "synced_bits_used": {"type": "integer"}, "synced_bits_max": {"type": "integer"},
+        "chest": {"anyOf": [{"$ref": "#/$defs/chest"}, {"type": "null"}], "description": "What was found on the avatar. Null when the bones were not found."},
+        "clothes_on_chest": {"type": "array", "items": {"type": "object", "required": ["item", "support_guess"]}, "description": "inspect: clothes that cover the chest, with a support guessed from the name only. none = the name says nothing, or it is a loose layer. A guess: ask the person."},
+        "measured": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["likely_ml", "low_ml", "high_ml", "nearest_tested_ml", "confidence"], "properties": {"likely_ml": {"type": "number"}, "low_ml": {"type": "number"}, "high_ml": {"type": "number"}, "nearest_tested_ml": {"type": "number"}, "confidence": {"enum": ["good", "rough"]}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}}}], "description": "measure: per side, on a body 1.70 m tall, the same unit as size_ml. A proposal: an unusually round chest can read too low, so a person should check it by eye. Null when there is no number."},
+        "settings": {"$ref": "#/$defs/settings", "description": "plan, apply: every setting with its final value."},
+        "changes": {"type": "array", "items": {"type": "object", "required": ["setting", "from", "to"]}, "description": "plan, apply: what differs from the avatar before. Empty = nothing to do."},
+        "uses": {"type": "object", "properties": {"size_ml": {"type": "number"}, "between_sizes_ml": {"type": "array", "items": {"type": "number"}}, "support": {"type": "string"}, "softness": {"type": "number"}, "text": {"type": "string"}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}, "size_on_this_body_ml": {"type": "number"}}, "description": "The tested settings that are really used, the body height they are scaled to, and where that height came from."},
+        "on_upload": {"type": "object", "required": ["adds_constraints", "adds_physbones", "removes_physbones", "adds_contacts", "adds_synced_bits", "adds_menu_entry"], "description": "What happens on the copy that VRChat uploads. The avatar in the scene keeps its PhysBones."},
+        "cost": {"type": "object", "required": ["constraints_before", "constraints_after", "physbones_before", "physbones_after", "contacts_before", "contacts_after", "synced_bits_before", "synced_bits_after", "synced_bits_max", "rank_pc_before", "rank_pc_after", "rank_android_before", "rank_android_after"]},
+        "trial_build_ok": {"type": "boolean", "description": "verify: the throwaway copy was built and looks right."},
+        "build_log": {"type": "string", "description": "verify: a text file about this build, seen from the project folder. Send it when you ask for help. Uploads and Play mode write the same file."}
+      }
+    }
+  }
+}

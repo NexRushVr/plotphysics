@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Dynamics.PhysBone.Components;
+
+namespace NexRush.PlotPhysics
+{
+    /// <summary>A problem the user can fix. The message is shown in the inspector and stops the build.</summary>
+    internal class BuildError : Exception
+    {
+        public Transform left, right;                                                // a pair to offer in the inspector; never used without the user's click
+        public string code;                                                          // stable word for tools
+        public string[] about;                                                       // the names in the sentence
+        public BuildError(string m, string code, params string[] about) : base(m) { this.code = code; this.about = about; }
+    }
+
+    /// <summary>One bone the rig moves, and the part of the movement it gets (body axes, x = outward).</summary>
+    internal class Output
+    {
+        public Transform bone; public Matrix3 gain = Matrix3.One;
+        public Func<Support, float> perSupport;                                      // set when the part follows from the skin weights and the support
+        public bool Even { get { double f = gain.m[0, 0]; return f >= 0 && f <= 1 && (gain - Matrix3.One * f).Size < 1e-6; } }
+        public float Part(Support s) { return perSupport != null ? perSupport(s) : (float)gain.m[0, 0]; }
+    }
+
+    /// <summary>Everything the tool needs to know about one avatar. Reads only, changes nothing.</summary>
+    internal class Skeleton
+    {
+        public Transform root, chest, armL, armR, elbowL, elbowR;                    // elbow = the lower arm bone
+        public Transform[] main = new Transform[2];                                  // left, right
+        public List<Output>[] outputs = { new List<Output>(), new List<Output>() };  // per side: the main bone first, then any others
+        public float height; public bool heightGuessed; public string found;         // how the bones were found
+        public List<VRCPhysBone> remove = new List<VRCPhysBone>(), exclude = new List<VRCPhysBone>(), keep = new List<VRCPhysBone>();   // replaced; told to skip the breast; left alone
+        public List<VRCPhysBone> stay = new List<VRCPhysBone>();                     // they seem to move the breast of an outfit, but it is not certain enough to replace them
+        public List<string> unreadable = new List<string>();                         // meshes on the breast bones that Unity may not read
+        public float turned;                                                         // degrees between the chest as it is now and as it is stored in the model
+        public List<Component> rivals = new List<Component>();   // constraints of the avatar that place the same bones. Not touched, but reported.
+        public string layoutCode;                                                    // one_bone, chain, main_and_upper, two_physbones or other
+        public string layout;                                                        // what was found, in plain words
+        public float Scale { get { return height / 1.70f; } }
+        /// <summary>The rig can follow the swing of the arms. That needs both upper arms of a Humanoid rig, and an SDK whose constraints can smooth.</summary>
+        public bool Arms { get { return armL && armR && RigBuilder.CanSmooth; } }
+        /// <summary>The problem code when Arms is false.</summary>
+        public string NoArmsCode { get { return RigBuilder.CanSmooth ? "arm_levers_need_humanoid" : "arm_levers_need_newer_sdk"; } }
+        public string NoArms { get { return Problems.All[NoArmsCode].text[0] + " Everything else works."; } }
+
+        static readonly Regex Breast = new Regex("breast|boob|bust(?!er)|oppai|opai|bosom|mune(?![a-z])|胸|乳|おっぱい|むね", RegexOptions.IgnoreCase);
+        static readonly Regex NotBreast = new Regex("robust|combust|breastplate|collider|contact|target|constraint|armou?r|twist|end$", RegexOptions.IgnoreCase);
+        static readonly Regex Secondary = new Regex("upper|top|sub|side|under|lower|helper|上|下", RegexOptions.IgnoreCase);
+        static readonly Regex LeftName = new Regex("(^|[^a-z])(l|left)([^a-z]|$)|左", RegexOptions.IgnoreCase), RightName = new Regex("(^|[^a-z])(r|right)([^a-z]|$)|右", RegexOptions.IgnoreCase);
+        static readonly Regex LeftCamel = new Regex("Left|[a-z]L$|^L[A-Z][a-z]"), RightCamel = new Regex("Right|[a-z]R$|^R[A-Z][a-z]");
+
+        public static Skeleton Read(PlotPhysics s)
+        {
+            var d = s.GetComponent<VRCAvatarDescriptor>();
+            if (!d) throw new BuildError("Put this component on the avatar's root object, next to the VRC Avatar Descriptor.", "component_not_on_root");
+            // The steps build on each other, so their order matters.
+            var k = new Skeleton { root = s.transform };
+            // 1. Size. Needs the descriptor or the typed height. Fills height; all distances below are measured against it.
+            Vector3 q = k.root.lossyScale; if (Mathf.Max(q.x, q.y, q.z) > 1.01f * Mathf.Min(q.x, q.y, q.z)) throw new BuildError("The avatar's root object has a different scale on each axis. Give it the same number on X, Y and Z.", "root_scale_uneven");
+            k.heightGuessed = s.bodyHeight <= 0; k.height = k.heightGuessed ? d.ViewPosition.y / 0.93f : s.bodyHeight;   // eyes sit at about 93% of the body height; the view position is in world metres
+            if (k.height < 0.05f) throw new BuildError("The body height cannot be worked out. Set the view position in the VRC Avatar Descriptor, or type the height under Fine tuning.", "height_unknown");
+            // 2. The bone of each side. Needs height. Fills main, and outputs with the main bone first.
+            var human = Human(k.root);
+            k.FindBones(s, human);
+            for (int i = 0; i < 2; i++) { var own = k.outputs[i].FirstOrDefault(o => o.bone == k.main[i]); if (own != null) k.outputs[i].Remove(own); k.outputs[i].Insert(0, own ?? new Output { bone = k.main[i] }); }
+            foreach (var b in k.Driven()) if (!b.IsChildOf(k.root)) throw new BuildError("\"" + b.name + "\" is not part of this avatar. Pick a breast bone from inside \"" + k.root.name + "\".", "bone_outside_avatar", b.name);
+            // 3. What carries both sides. Needs main. Fills chest, the arms and turned.
+            Transform get(HumanBodyBones h) { Transform t; return human.TryGetValue(h, out t) ? t : null; }
+            var torso = new[] { get(HumanBodyBones.UpperChest), get(HumanBodyBones.Chest), get(HumanBodyBones.Spine) }.Where(t => t).ToArray();
+            k.chest = torso.FirstOrDefault(t => k.main.All(b => b != t && b.IsChildOf(t)));
+            if (!k.chest)
+            {
+                if (torso.Length > 0) { var bad = k.main.First(b => torso.All(t => b == t || !b.IsChildOf(t))); throw new BuildError("\"" + bad.name + "\" is not below the chest bone (\"" + torso[0].name + "\"). Pick the breast bone inside the avatar's armature.", "bone_not_below_chest", bad.name); }
+                k.chest = CommonParent(k.main[0], k.main[1], k.root);                 // no humanoid rig: use what carries both bones
+                if (!k.chest || k.chest == k.root) throw new BuildError("The breast bones do not share a chest bone. Set the model's rig to Humanoid, or pick bones inside the armature.", "no_shared_chest");
+            }
+            k.armL = get(HumanBodyBones.LeftUpperArm); k.armR = get(HumanBodyBones.RightUpperArm); k.elbowL = get(HumanBodyBones.LeftLowerArm); k.elbowR = get(HumanBodyBones.RightLowerArm); k.turned = k.Turned();
+            // 4. The skin of the body. Needs main. Fills skin and its weights, which Chain, Tip, Share and FindPhysBones use.
+            k.FindSkin();
+            // 5. The avatar's PhysBones. Needs chest and skin, and only the bones that were found so far: Share may add one below them. Fills remove, exclude, keep, stay and layout.
+            k.FindPhysBones();
+            // 6. How much each bone gets. Needs skin. May add a main bone below each bone from step 2, so everything that asks for ALL moved bones comes after this.
+            if (s.extraBones.Count == 0) k.Share(s.support); else k.sharing = "Shared as set by hand under Fine tuning.";
+            // 7. What else places those bones. Needs the complete outputs. Fills rivals.
+            k.FindRivals();
+            return k;
+        }
+
+        public IEnumerable<Transform> Driven() { return outputs.SelectMany(o => o.Select(x => x.bone)); }
+
+        /// <summary>Humanoid bones by role. Falls back to the names stored in the model when the Animator is asleep.</summary>
+        static Dictionary<HumanBodyBones, Transform> Human(Transform root)
+        {
+            var r = new Dictionary<HumanBodyBones, Transform>(); var a = root.GetComponent<Animator>();
+            if (!a || !a.avatar || !a.avatar.isHuman) return r;
+            var byName = root.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            foreach (var h in a.avatar.humanDescription.human)
+            {
+                Transform t; HumanBodyBones b;
+                if (Enum.TryParse(h.humanName.Replace(" ", ""), out b) && byName.TryGetValue(h.boneName, out t)) r[b] = t;
+            }
+            if (a.isActiveAndEnabled) for (int i = 0; i < (int)HumanBodyBones.LastBone; i++) { var t = a.GetBoneTransform((HumanBodyBones)i); if (t) r[(HumanBodyBones)i] = t; }
+            return r;
+        }
+
+        void FindBones(PlotPhysics s, Dictionary<HumanBodyBones, Transform> human)
+        {
+            main[0] = s.leftBone; main[1] = s.rightBone;
+            foreach (var e in s.extraBones) if (e != null && e.bone) outputs[Side(e.bone) > 0 ? 1 : 0].Add(new Output { bone = e.bone, gain = Matrix3.FromRows(new[] { e.outward.x, e.outward.y, e.outward.z, e.up.x, e.up.y, e.up.z, e.forward.x, e.forward.y, e.forward.z }) * e.follow });
+            if (main[0] && main[1])
+            {
+                if (main[0] == main[1]) throw new BuildError("Left and right are the same bone (\"" + main[0].name + "\"). Pick one bone per side.", "same_bone", main[0].name);
+                found = "chosen by you"; return;
+            }
+            Transform top = null; foreach (var h in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest }) if (!top) human.TryGetValue(h, out top);
+            var taken = new HashSet<Transform>(human.Values); var scope = (top ? top : root).GetComponentsInChildren<Transform>(true).Where(t => t != root && !taken.Contains(t) && !InClone(t)).ToArray();
+            var named = scope.Where(t => Breast.IsMatch(t.name) && !NotBreast.IsMatch(t.name)).ToArray();
+            for (int side = 0; side < 2; side++)
+            {
+                if (main[side]) continue;
+                // topmost named bones of this side; a bone on the middle line that carries both sides is skipped
+                var c = named.Where(t => Side(t) == (side == 0 ? -1 : 1)).ToArray(); c = c.Where(t => !c.Any(o => o != t && t.IsChildOf(o))).ToArray();
+                if (c.Length == 0) continue;
+                var first = c.Where(t => !Secondary.IsMatch(t.name)).ToArray(); if (first.Length == 0) first = c;
+                if (first.Length > 1) throw new BuildError("Several bones could be the " + (side == 0 ? "left" : "right") + " breast: " + string.Join(", ", first.Select(t => t.name)) + ". Drag the right one into \"" + (side == 0 ? "Left" : "Right") + " bone\".", "bones_ambiguous", first.Select(t => t.name).ToArray());
+                main[side] = first[0];
+                if (s.extraBones.Count == 0) foreach (var t in c) if (t != main[side]) outputs[side].Add(new Output { bone = t, gain = Matrix3.One * 0.5 });   // a separate upper bone: measured surfaces near the top follow by about half
+            }
+            if (main[0] && main[1])
+            {
+                found = "found by name"; if (outputs[0].Count != outputs[1].Count) throw new BuildError("The left and right breast have a different number of bones. Drag the main bones into \"Left bone\" and \"Right bone\".", "bones_uneven"); return;
+            }
+            // no usable names: offer one mirrored pair on the front of the chest, but let the user decide
+            var pairs = new List<Transform[]>(); float h2 = height > 0 ? height : 1.7f;
+            var free = scope.Where(t => t.parent && taken.Contains(t.parent) && Mathf.Abs(Local(t).x) > 0.02f * h2 && Forward(EndOf(t)) > Local(t.parent).z + 0.03f * h2).ToArray();
+            foreach (var a in free) foreach (var b in free) if (Local(a).x < 0 && Local(b).x > 0 && a.parent == b.parent && (Vector3.Scale(Local(a), new Vector3(-1, 1, 1)) - Local(b)).magnitude < 0.01f * h2) pairs.Add(new[] { a, b });
+            string missing = !main[0] && !main[1] ? "No breast bones were found" : "Only the " + (main[0] ? "left" : "right") + " breast bone was found";
+            var pair = pairs.Count == 1 && !main[0] && !main[1] ? pairs[0] : null; main[0] = main[1] = null;
+            throw new BuildError(missing + ". Drag the bones into \"Left bone\" and \"Right bone\"." + (pair != null ? " Is it \"" + pair[0].name + "\" and \"" + pair[1].name + "\"?" : " If the avatar has none, this tool cannot move its chest."), "bones_not_found") { left = pair != null ? pair[0] : null, right = pair != null ? pair[1] : null };
+        }
+
+        Vector3 Local(Transform t) { return Quaternion.Inverse(root.rotation) * (t.position - root.position); }
+        float Forward(Vector3 world) { return (Quaternion.Inverse(root.rotation) * (world - root.position)).z; }
+
+        /// <summary>-1 = the avatar's left, 1 = right, 0 = middle. Position decides; names only help close to the middle line.</summary>
+        int Side(Transform t)
+        {
+            float x = Local(t).x; if (Mathf.Abs(x) > 0.012f * height) return x < 0 ? -1 : 1;
+            bool l = LeftName.IsMatch(t.name) || LeftCamel.IsMatch(t.name), r = RightName.IsMatch(t.name) || RightCamel.IsMatch(t.name);
+            return l == r ? 0 : l ? -1 : 1;
+        }
+
+        HashSet<Transform> swinging;
+        /// <summary>A PhysBone starts at this bone. Below a breast bone that is usually cloth or jewellery, not the end of the breast.</summary>
+        bool Swings(Transform t) { if (swinging == null) swinging = new HashSet<Transform>(root.GetComponentsInChildren<VRCPhysBone>(true).Select(RootOf)); return swinging.Contains(t); }
+
+        /// <summary>The bone and the bones after it, up to the tip. Side branches such as an upper bone are not part of it.</summary>
+        public Transform[] Chain(Transform b)
+        {
+            var r = new List<Transform> { b };
+            while (true)
+            {
+                var next = r[r.Count - 1].Cast<Transform>().Where(x => (x.position - b.position).magnitude < 0.25f * Scale && (Breast.IsMatch(x.name) || !Breast.IsMatch(b.name))).OrderByDescending(x => skin && !Secondary.IsMatch(x.name) ? Carries(x) : 0).ThenBy(x => Secondary.IsMatch(x.name) ? 1 : 0).ThenBy(x => Swings(x) ? 1 : 0).ThenByDescending(x => Forward(x.position)).FirstOrDefault();
+                if (!next) return r.ToArray(); r.Add(next);
+            }
+        }
+
+        /// <summary>Where the bones end: the last bone of the chain, or 7 cm ahead if there is no chain.</summary>
+        Vector3 EndOf(Transform b) { var t = Chain(b).Last(); return Forward(t.position) > Forward(b.position) + 0.01f * Scale ? t.position : Ahead(b); }
+        Vector3 Ahead(Transform b) { return b.position + root.rotation * new Vector3(0, 0, 0.07f * Scale); }
+
+        /// <summary>
+        /// The tip of one breast (0 = left). An end bone counts if it agrees with the skin to about 3 cm. If there is none, or it sits somewhere else, the frontmost skin of the
+        /// body decides, never clothes in front of it. Only without readable skin the bones are all there is.
+        /// </summary>
+        public Vector3 Tip(int side)
+        {
+            var chain = Chain(main[side]); var last = chain.Last(); bool leaf = !Marker(last); Vector3 front; BoneWeight[] near;
+            if (!Front(main[side], out front, out near)) return leaf ? Ahead(last) : EndOf(main[side]);
+            return !leaf && (last.position - front).magnitude < 0.03f * Scale ? last.position : front;
+        }
+        /// <summary>An end bone only marks a place: it carries (almost) no skin of the body.</summary>
+        bool Marker(Transform t) { return !main.Contains(t) && (skin ? Carries(t) < 0.5f : EndName.IsMatch(t.name)); }
+        static readonly Regex EndName = new Regex("end|tip|nub|先", RegexOptions.IgnoreCase);
+
+        /// <summary>The bone that hands turn: the last one of the chain that the rig moves, or a constraint would undo it.</summary>
+        public Transform TouchBone(int side)
+        {
+            var chain = Chain(main[side]); var t = main[side]; foreach (var o in outputs[side]) if (chain.Contains(o.bone) && o.bone.IsChildOf(t)) t = o.bone; return t;
+        }
+        /// <summary>The bone below it that leads to the tip, or null if there is none. Then touch needs an end point of its own.</summary>
+        public Transform TouchChild(int side)
+        {
+            var b = TouchBone(side); var chain = Chain(b); return chain.Length > 1 && (chain.Last().position - Tip(side)).magnitude < 0.04f * Scale && (chain.Last().position - b.position).magnitude > 0.02f * Scale ? chain[1] : null;
+        }
+        /// <summary>In plain words, if a bone sits so close to the tip that turning it moves next to nothing.</summary>
+        public string ShortTouch
+        {
+            get
+            {
+                for (int i = 0; i < 2; i++) { var b = TouchBone(i); if ((Tip(i) - b.position).magnitude < 0.02f * Scale) return "Touch will hardly do anything: \"" + b.name + "\" sits less than 2 cm from the tip of the breast, so turning it moves next to nothing. A bone closer to the chest works better."; }
+                return null;
+            }
+        }
+
+        /// <summary>The first bone above the tip that branches off below the left or right bone, or null.</summary>
+        Transform Upper(int side) { var chain = Chain(main[side]); return main[side].GetComponentsInChildren<Transform>(true).FirstOrDefault(t => !chain.Contains(t) && Secondary.IsMatch(t.name) && Breast.IsMatch(t.name)); }
+
+        public string sharing;                                                       // how the movement is shared between the bones of one side, in plain words
+        /// <summary>
+        /// One bone: it gets the whole movement. A root bone with a main bone below it: the main bone gets all, the root bone a part that depends on how the
+        /// skin at the tip is weighted, so the skin near the chest wall moves less than the tip. Other bones have no constraint and ride on their parent.
+        /// Works for one or two PhysBones per side alike. If no mesh can be read, the topmost bone gets everything.
+        /// </summary>
+        void Share(Support support)
+        {
+            var rule = Presets.Bones(); var second = new Transform[2]; float sum = 0;
+            for (int i = 0; i < 2; i++) { float c; second[i] = MainBelow(main[i], out c); if (!second[i]) { sharing = "The whole breast moves as one."; return; } sum += c / 2; }
+            if (sum < rule.ignore_c_below) { sharing = "The whole breast moves as one."; return; }
+            float share = rule.Root(support, sum); for (int i = 0; i < 2; i++) { outputs[i][0].gain = Matrix3.One * share; outputs[i][0].perSupport = x => rule.Root(x, sum); outputs[i].Add(new Output { bone = second[i], gain = Matrix3.One }); }
+            sharing = second[0].name + " gets the full movement, " + main[0].name + " gets " + (share * 100).ToString("0") + "% of it (from the skin weights).";
+        }
+
+        SkinnedMeshRenderer skin; BoneWeight[] weights; Transform[] skinBones; float[] weightOf;   // the body mesh, or null if none can be read
+        void FindSkin()
+        {
+            // Clothes can carry more breast vertices than the body, but only the body also covers arms, hands and legs: take the mesh that follows most bones.
+            var body = new HashSet<Transform>(main.SelectMany(m => m.GetComponentsInChildren<Transform>(true))); int most = 0;
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!r.sharedMesh) continue; var bones = r.bones; var on = bones.Select(b => b && body.Contains(b)).ToArray(); if (!on.Contains(true)) continue; if (!r.sharedMesh.isReadable) { unreadable.Add(r.name); continue; } var w = r.sharedMesh.boneWeights;
+                if (w.Sum(x => Of(x, on)) < 5) continue; var used = new HashSet<int>(w.Select(x => x.boneIndex0)); if (used.Count <= most) continue; most = used.Count; skin = r; weights = w; skinBones = bones;
+            }
+            if (!skin) return; weightOf = new float[skinBones.Length];
+            foreach (var w in weights) { Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3); }
+        }
+        void Add(int bone, float w) { if (bone < weightOf.Length) weightOf[bone] += w; }
+        /// <summary>Body skin carried by a bone and everything below it. Bones that only move clothes or jewellery have none.</summary>
+        float Carries(Transform t) { float s = 0; for (int i = 0; i < skinBones.Length; i++) if (skinBones[i] && skinBones[i].IsChildOf(t)) s += weightOf[i]; return s; }
+
+        readonly Dictionary<Transform, KeyValuePair<Vector3, BoneWeight[]>> fronts = new Dictionary<Transform, KeyValuePair<Vector3, BoneWeight[]>>();
+        /// <summary>The frontmost skin that follows a bone or the bones below it: the middle of the points around it, in the world, and their weights.</summary>
+        bool Front(Transform top, out Vector3 tip, out BoneWeight[] near)
+        {
+            tip = Vector3.zero; near = null; if (!skin) return false; KeyValuePair<Vector3, BoneWeight[]> known; if (fronts.TryGetValue(top, out known)) { tip = known.Key; near = known.Value; return near != null; }
+            var mine = skinBones.Select(b => b && b.IsChildOf(top) && !Hangs(b, top)).ToArray(); var v = skin.sharedMesh.vertices; var bind = skin.sharedMesh.bindposes; var m = skinBones.Select((b, i) => b && i < bind.Length ? b.localToWorldMatrix * bind[i] : Matrix4x4.identity).ToArray();
+            Func<int, Vector3> at = i => { var x = weights[i]; return Local(m[x.boneIndex0].MultiplyPoint3x4(v[i]) * x.weight0 + m[x.boneIndex1].MultiplyPoint3x4(v[i]) * x.weight1 + m[x.boneIndex2].MultiplyPoint3x4(v[i]) * x.weight2 + m[x.boneIndex3].MultiplyPoint3x4(v[i]) * x.weight3); };
+            var points = Enumerable.Range(0, v.Length).Where(i => Of(weights[i], mine) > 0.3f).Select(i => new { i, p = at(i) }).ToArray(); if (points.Length == 0) { fronts[top] = new KeyValuePair<Vector3, BoneWeight[]>(tip, null); return false; }
+            var first = points.OrderByDescending(x => x.p.z).First().p; var around = points.Where(x => (x.p - first).magnitude < 0.01f * Scale).ToArray();   // a centimetre around the frontmost point
+            var middle = around.Aggregate(Vector3.zero, (q, x) => q + x.p) / around.Length; tip = root.position + root.rotation * middle; near = around.Select(x => weights[x.i]).ToArray(); fronts[top] = new KeyValuePair<Vector3, BoneWeight[]>(tip, near); return true;
+        }
+
+        /// <summary>Part of a ribbon or the like: between the bone and the breast bone, a PhysBone starts at something without a breast name, although the breast has a PhysBone or a clear name of its own.</summary>
+        bool Hangs(Transform bone, Transform top) { if (!main.Any(m => Swings(m) || Breast.IsMatch(m.name))) return false; for (var t = bone; t && t != top; t = t.parent) if (Swings(t) && !Breast.IsMatch(t.name)) return true; return false; }
+
+        /// <summary>The bone directly below the given one whose branch holds most of the skin at the tip, and its part of the breast weight there (c).</summary>
+        Transform MainBelow(Transform top, out float c)
+        {
+            c = 0; Vector3 tip; BoneWeight[] near; if (!Front(top, out tip, out near)) return null; var mine = skinBones.Select(b => b && b.IsChildOf(top)).ToArray();
+            float whole = near.Sum(x => Of(x, mine)); Transform best = null;
+            foreach (Transform t in top) { var on = skinBones.Select(b => b && b.IsChildOf(t)).ToArray(); float part = near.Sum(x => Of(x, on)) / whole; if (part > c) { c = part; best = t; } }
+            // a root bone without skin of its own and with nothing beside the main bone is only a hinge: then one bone is enough
+            return best && Carries(top) - Carries(best) > 0.01f * Carries(top) ? best : null;
+        }
+        /// <summary>Meshes other than the body that cover the breast.</summary>
+        public IEnumerable<SkinnedMeshRenderer> Covering()
+        {
+            var body = new HashSet<Transform>(main.SelectMany(m => m.GetComponentsInChildren<Transform>(true))); var own = body.Where(b => Breast.IsMatch(b.name)).ToArray();
+            foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (r == skin || !r.sharedMesh || !r.sharedMesh.isReadable || InClone(r.transform)) continue; var on = r.bones.Select(b => b && (body.Contains(b) || CopyInOutfit(b, own))).ToArray();
+                if (on.Contains(true) && r.sharedMesh.boneWeights.Count(w => Of(w, on) > 0.3f) > 20) yield return r;
+            }
+        }
+        static float Of(BoneWeight w, bool[] on) { float s = 0; if (w.boneIndex0 < on.Length && on[w.boneIndex0]) s += w.weight0; if (w.boneIndex1 < on.Length && on[w.boneIndex1]) s += w.weight1; if (w.boneIndex2 < on.Length && on[w.boneIndex2]) s += w.weight2; if (w.boneIndex3 < on.Length && on[w.boneIndex3]) s += w.weight3; return s; }
+        Vector3 Local(Vector3 world) { return Quaternion.Inverse(root.rotation) * (world - root.position); }
+
+        /// <summary>Null when nothing else places the breast bones.</summary>
+        public string Rivals { get { return rivals.Count == 0 ? null : "This avatar has constraints of its own on the same bones (" + string.Join(", ", rivals.Select(c => c.name).Distinct().Take(5)) + "). They will fight with this tool. Remove or switch them off."; } }
+
+        static Transform CommonParent(Transform a, Transform b, Transform stop) { for (var t = a.parent; t; t = t.parent) { if (b != t && b.IsChildOf(t)) return t; if (t == stop) break; } return null; }
+
+        public static Transform RootOf(VRCPhysBone p) { return p.rootTransform ? p.rootTransform : p.transform; }
+
+        /// <summary>
+        /// Sorts the avatar's PhysBones. Replaced: those of the breast itself, or between it and the chest, and those of an outfit that brings its own copy of the
+        /// breast bones. Told to skip the breast: those that start at the chest or higher. Left alone: everything else, also ribbons, cloth and jewellery
+        /// that hang below a breast bone, even if they are part of the same mesh as the body.
+        /// </summary>
+        void FindPhysBones()
+        {
+            var moved = Driven().ToArray(); bool ownSwing = moved.Any(Swings);
+            // Breast: a moved bone, or a bone below one that has a breast name or leads to the tip. It must carry skin of the body, if there is a mesh to look at.
+            // A bone without a breast name that has a PhysBone of its own, although the breast already has one, is something else that hangs there.
+            var breast = new HashSet<Transform>(moved);
+            foreach (var b in moved) { var toTip = Chain(b); foreach (var t in b.GetComponentsInChildren<Transform>(true)) if ((!skin || Carries(t) > 0) && (Breast.IsMatch(t.name) || toTip.Contains(t) && !(ownSwing && Swings(t)))) breast.Add(t); }
+            var count = new int[2];
+            foreach (var p in root.GetComponentsInChildren<VRCPhysBone>(true))
+            {
+                var start = RootOf(p); if (InClone(start)) continue; bool belowMoved = moved.Any(b => start.IsChildOf(b)), aboveMoved = !belowMoved && moved.Any(b => b.IsChildOf(start)) && !p.ignoreTransforms.Any(i => i && moved.All(b => b.IsChildOf(i)));
+                bool copyInOutfit = CopyInOutfit(start, breast), betweenChestAndBreast = aboveMoved && start != chest && start.IsChildOf(chest);
+                if (breast.Contains(start) || copyInOutfit || betweenChestAndBreast) { remove.Add(p); if (!copyInOutfit) for (int i = 0; i < 2; i++) if (outputs[i].Any(o => start.IsChildOf(o.bone) || o.bone.IsChildOf(start))) count[i]++; }
+                else if (aboveMoved) exclude.Add(p);                                                       // it starts at the chest or higher and also moves other things
+                else if (belowMoved) keep.Add(p);                                                          // ribbon, cloth, jewellery
+                else if (Breast.IsMatch(start.name) && !NotBreast.IsMatch(start.name)) stay.Add(p);        // looks like the breast of an outfit
+            }
+            bool upper = Upper(0) || outputs[0].Count > 1;
+            string pb = count[0] != count[1] ? count[0] + " PhysBones left and " + count[1] + " right" : count[0] == 0 ? "no PhysBones" : count[0] == 1 ? (main[0] != null && remove.Any(p => main[0].IsChildOf(RootOf(p)) && main[1].IsChildOf(RootOf(p))) ? "one PhysBone for both sides" : "one PhysBone per side") : count[0] + " PhysBones per side";
+            layoutCode = count[0] != count[1] || count[0] > 2 ? "other" : count[0] == 2 ? "two_physbones" : upper ? "main_and_upper" : Chain(main[0]).Length > 1 ? "chain" : "one_bone";
+            layout = (upper ? "A main and an upper bone per side" : Chain(main[0]).Length > 1 ? "One chain of bones per side" : "One bone per side") + ", " + pb + ".";
+        }
+
+        /// <summary>
+        /// A bone outside the avatar's own chest that is certainly the copy of a breast bone in an outfit. Its name is the same, or the same with an addition that the outfit's
+        /// chest bone has too, such as "Breast_L.001" below "Chest.001". And it lies where the avatar's own bone lies, because outfits are fitted to the body.
+        /// Dolls, props and other bodies can have the same names, but they stand somewhere else or have another size.
+        /// </summary>
+        bool CopyInOutfit(Transform bone, ICollection<Transform> breast)
+        {
+            if (bone.IsChildOf(chest) || !Breast.IsMatch(bone.name) || InClone(bone)) return false;
+            foreach (var own in breast.Where(b => Breast.IsMatch(b.name) && bone.name.Contains(b.name) && (b.position - bone.position).magnitude < 0.03f * Scale))
+            {
+                if (bone.name == own.name) return true;
+                int at = bone.name.IndexOf(own.name, StringComparison.Ordinal); string before = bone.name.Substring(0, at), after = bone.name.Substring(at + own.name.Length); for (var t = bone.parent; t && t != root; t = t.parent) if (t.name == before + chest.name + after) return true;
+            }
+            return false;
+        }
+
+        static readonly Regex CloneAnchor = new Regex("^Echo.*_Anchor$");
+        /// <summary>Part of another body that the wearer carries along: Echo Easy keeps its clones and its swap body below such an anchor. They have the same bones as the avatar, even at the same place, and keep their own PhysBones.</summary>
+        bool InClone(Transform t) { for (; t && t != root; t = t.parent) if (CloneAnchor.IsMatch(t.name)) return true; return false; }
+
+        /// <summary>Constraints of the avatar on a bone that the rig moves, VRChat's and Unity's own.</summary>
+        void FindRivals()
+        {
+            var moved = new HashSet<Transform>(Driven());
+            foreach (var c in root.GetComponentsInChildren<Component>(true)) { var v = c as VRC.Dynamics.VRCConstraintBase; if (v ? moved.Contains(v.TargetTransform ? v.TargetTransform : v.transform) : c is UnityEngine.Animations.IConstraint && moved.Contains(c.transform)) rivals.Add(c); }
+        }
+
+        /// <summary>How far the chest is turned away from the pose stored in the model, in degrees. 0 when no pose is known. The rig takes the pose in the scene as standing.</summary>
+        float Turned()
+        {
+            var a = root.GetComponent<Animator>(); if (!a || !a.avatar || !a.avatar.isHuman) return 0; var stored = a.avatar.humanDescription.skeleton.GroupBy(b => b.name).ToDictionary(g => g.Key, g => g.First().rotation);
+            var pose = Quaternion.identity; for (var t = chest; t && t != root; t = t.parent) { Quaternion x; pose = (stored.TryGetValue(t.name, out x) ? x : t.localRotation) * pose; }
+            return Quaternion.Angle(pose, Quaternion.Inverse(root.rotation) * chest.rotation);
+        }
+    }
+}

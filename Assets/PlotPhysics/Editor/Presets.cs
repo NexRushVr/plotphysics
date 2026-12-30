@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace NexRush.PlotPhysics
+{
+    // The file format: see tools/make_presets.py in the repository. Matrices are row by row, in body axes: x = left, y = up, z = forward.
+    [Serializable] internal class PresetFile { public int version; public float body_height_m, lever_m, arm_slow_s, arm_smooth_s; public string source; public PresetCase[] cases; }
+    [Serializable] internal class PresetCase { public float size_ml, arm_soft; public string support; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
+    [Serializable] internal class PresetBone { public float[] root, direction, limit_rotation; public float length, pull, spring, angle, stretch, squish; }
+    [Serializable] internal class PresetReadout { public float softness; public float[] bone, upright, arm; }
+
+    // live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
+    [Serializable] internal class LiveFile { public int version; public float[] softness; public LiveSize[] sizes; }
+    [Serializable] internal class LiveSize { public float size_ml; public PresetBone bone; public float[] shapes_bone, shapes_upright, shapes_arm, weights; }
+
+    /// <summary>Settings for an avatar whose support changes while it is worn.</summary>
+    internal class LiveChoice
+    {
+        public PresetBone bone; public float[] steps; public float[][] boneShapes, uprightShapes; public float[] armShape, weights;
+        /// <summary>Weight of each reader (2 bone, 2 upright, 1 arm swing) for one support and softness, 0 to 1.</summary>
+        public float[] Weights(Support s, float softness)
+        {
+            int i = 0; while (i < steps.Length - 2 && softness >= steps[i + 1]) i++; float t = Mathf.Clamp01((softness - steps[i]) / (steps[i + 1] - steps[i])); int at = (int)s * steps.Length;
+            return Enumerable.Range(0, 5).Select(n => Mathf.Lerp(weights[(at + i) * 5 + n], weights[(at + i + 1) * 5 + n], t)).ToArray();
+        }
+    }
+
+    /// <summary>How a breast with a root bone and a main bone shares the movement. The main bone gets all of it, the root bone 1 - a * c.</summary>
+    [Serializable] internal class BoneRule
+    {
+        [Serializable] public class PerSupport { public float none, bikini, bra, sports; }
+        public int version; public PerSupport a; public float smallest, ignore_c_below;
+        public float Root(Support s, float c) { return Mathf.Clamp(1 - new[] { a.none, a.bikini, a.bra, a.sports }[(int)s] * c, smallest, 1); }
+    }
+
+    /// <summary>The settings that will really be used, and in words how they relate to what was asked for.</summary>
+    internal class PresetChoice
+    {
+        public PresetFile file; public float[] tip; public PresetBone bone;
+        public PresetReadout normal, soft, firm;                                     // as asked, softest and firmest in the file; all three read the same hidden bone
+        public float softness, firmest, softest, armSoft; public bool clamped; public string text;
+        /// <summary>Where the chosen softness sits between firmest (0) and softest (1).</summary>
+        public float SoftnessDial { get { return softest > firmest ? (softness - firmest) / (softest - firmest) : 0; } }
+        /// <summary>
+        /// How much of the arm swing is left at the soft end, as a multiple of the setting r. One reader serves both ends, so it is the part of the soft end's swing that
+        /// points the same way. The file has this number for the firmest setting (armSoft); in between it runs over to the plain part.
+        /// </summary>
+        public float ArmAtSoftEnd(PresetReadout r)
+        {
+            float top = Along(soft.arm, firm.arm), one = top > 1e-6f ? armSoft / top : 1; return Along(soft.arm, r.arm) * Mathf.Lerp(one, 1, r.softness - firmest);
+        }
+        static float Along(float[] a, float[] b) { float n = b[0] * b[0] + b[1] * b[1] + b[2] * b[2]; return n < 1e-9f ? 0 : Mathf.Max(0, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / n); }
+    }
+
+    internal static class Presets
+    {
+        const string FileGuid = "c4e57a0170c84f0ab1d5b6f0c3a7e201";   // found by GUID, so the folder may sit in Assets or in Packages
+        const string BonesGuid = "7a2d5f1f4c1e4b7a9d0c3e8b6f2a9c14";
+        const string LiveGuid = "3f6c9b2e8d174a5cb0e1a7d4c52f8b96";
+        public static readonly string[] Keys = { "none", "bikini", "bra", "sports" };
+        static PresetFile cached; static Hash128 cachedHash;
+
+        static T Read<T>(string guid) where T : class
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid); var text = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            if (!text) throw new BuildError("A settings file of " + ToolInfo.Name + " is missing. Reinstall it.", "install_broken");
+            try { return JsonUtility.FromJson<T>(text.text); } catch (ArgumentException) { return null; }
+        }
+
+        public static BoneRule Bones()
+        {
+            var f = Read<BoneRule>(BonesGuid); if (f == null || f.version != 1 || f.a == null) throw new BuildError("The bone file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken"); return f;
+        }
+
+        public static PresetFile Load()
+        {
+            var hash = AssetDatabase.GetAssetDependencyHash(AssetDatabase.GUIDToAssetPath(FileGuid));
+            if (cached != null && hash == cachedHash) return cached;
+            var f = Read<PresetFile>(FileGuid);
+            if (f == null || f.version != 1 || f.cases == null || f.cases.Length == 0) throw new BuildError("The preset file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
+            cachedHash = hash; return cached = f;
+        }
+
+        public static string Label(Support s) { return new[] { "no bra", "bikini", "bra", "sports bra" }[(int)s]; }
+        static string Ml(float v) { return v.ToString("0") + " mL"; }
+
+        /// <summary>
+        /// Support: always the one that was asked for. Size: every number runs in a straight line over log(size) between the two nearest sizes in the file.
+        /// Softness: a straight line between the two nearest softness steps of the same hidden bone. Both were checked in Unity against separate fits.
+        /// Outside the range of the file the nearest end is used, and the text says so.
+        /// </summary>
+        public static PresetChoice Pick(float sizeMl, Support support, float softness, float damping = 1)
+        {
+            var f = Load(); var row = f.cases.Where(c => c.support == Keys[(int)support]).OrderBy(c => c.size_ml).ToArray();
+            if (row.Length == 0) throw new BuildError("The preset file has nothing for \"" + Label(support) + "\". Choose another support.", "support_not_available", Label(support));
+            float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
+            if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b;                                             // 635 means the 635.07 entry
+            double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
+            var r = new PresetChoice { file = f, tip = Mix(a.tip, b.tip, t), armSoft = Mix(a.arm_soft, b.arm_soft, t), firmest = a.readouts.Min(x => x.softness), softest = a.readouts.Max(x => x.softness) };
+            r.bone = Mix(a.bone, b.bone, t);
+            r.softness = Mathf.Clamp(softness, r.firmest, r.softest);
+            Func<float, PresetReadout> at = s => Mix(At(a, s), At(b, s), t); r.normal = at(r.softness); r.soft = at(r.softest); r.firm = at(r.firmest);
+            // in words
+            r.text = "Using " + (a == b ? Ml(a.size_ml) + ", " + Label(support) + "." : Ml(v) + ", " + Label(support) + " (between the " + Ml(a.size_ml) + " and " + Ml(b.size_ml) + " settings).");
+            if (Mathf.Abs(sizeMl / v - 1) > 0.001f) { r.clamped = true; r.text += " You asked for " + Ml(sizeMl) + ", but the settings only cover " + Ml(row[0].size_ml) + " to " + Ml(row[row.Length - 1].size_ml) + "."; }
+            if (r.softness != softness) { r.clamped = true; r.text += " Softness " + softness.ToString("0.##") + " is outside the measured range, so " + r.softness.ToString("0.##") + " is used."; }
+            if (damping != 1) { r.clamped = true; r.text += " Damping cannot be changed yet, so 1 is used."; }
+            return r;
+        }
+
+        /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included.</summary>
+        public static LiveChoice PickLive(float sizeMl)
+        {
+            var f = Read<LiveFile>(LiveGuid); if (f == null || f.version != 1 || f.sizes == null || f.sizes.Length == 0) throw new BuildError("The clothing file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
+            var row = f.sizes.OrderBy(c => c.size_ml).ToArray(); float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
+            if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b; double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
+            Func<float[], int, float[][]> cut = (x, n) => Enumerable.Range(0, x.Length / n).Select(i => x.Skip(i * n).Take(n).ToArray()).ToArray();
+            return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t) };
+        }
+
+        static PresetBone Mix(PresetBone a, PresetBone b, double t)
+        {
+            var d = Mix(a.direction, b.direction, t); float n = Mathf.Sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); for (int i = 0; i < 3; i++) d[i] /= n;
+            return new PresetBone { root = Mix(a.root, b.root, t), direction = d, limit_rotation = Mix(a.limit_rotation, b.limit_rotation, t), length = Mix(a.length, b.length, t), pull = Mix(a.pull, b.pull, t), spring = Mix(a.spring, b.spring, t), angle = Mix(a.angle, b.angle, t), stretch = Mix(a.stretch, b.stretch, t), squish = Mix(a.squish, b.squish, t) };
+        }
+
+        static PresetReadout At(PresetCase c, float softness)
+        {
+            var s = c.readouts.OrderBy(x => x.softness).ToArray(); var lo = s.LastOrDefault(x => x.softness <= softness) ?? s[0]; var hi = s.FirstOrDefault(x => x.softness >= softness) ?? s[s.Length - 1];
+            return Mix(lo, hi, hi.softness > lo.softness ? ((double)softness - lo.softness) / ((double)hi.softness - lo.softness) : 0);
+        }
+        static PresetReadout Mix(PresetReadout a, PresetReadout b, double t) { return new PresetReadout { softness = Mix(a.softness, b.softness, t), bone = Mix(a.bone, b.bone, t), upright = Mix(a.upright, b.upright, t), arm = Mix(a.arm, b.arm, t) }; }
+        static float Mix(float a, float b, double t) { return (float)(a + (b - (double)a) * t); }
+        static float[] Mix(float[] a, float[] b, double t) { return a.Select((v, i) => Mix(v, b[i], t)).ToArray(); }
+    }
+}

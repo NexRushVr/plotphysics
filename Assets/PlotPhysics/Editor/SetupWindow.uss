@@ -1,0 +1,35 @@
+/* Colours come from the editor's own theme, so light and dark both work. */
+.pp-root { flex-grow: 1; background-color: var(--unity-colors-window-background); color: var(--unity-colors-default-text); }
+.pp-head, .pp-foot { flex-shrink: 0; padding: 6px 10px; }
+.pp-head { border-bottom-width: 1px; border-bottom-color: var(--unity-colors-default-border); }
+.pp-foot { border-top-width: 1px; border-top-color: var(--unity-colors-default-border); flex-direction: row; justify-content: space-between; }
+.pp-foot Button { min-width: 90px; height: 24px; }
+.pp-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.pp-spread { justify-content: space-between; }
+.pp-title { font-size: 16px; -unity-font-style: bold; flex-shrink: 1; white-space: normal; }
+.pp-language { width: 90px; flex-shrink: 0; }
+.pp-steps { flex-direction: row; margin-top: 6px; }
+.pp-step { flex-grow: 1; flex-basis: 0; margin: 0 1px; padding: 4px 2px; height: 26px; border-bottom-width: 3px; }
+.pp-step--now { -unity-font-style: bold; border-bottom-color: var(--unity-colors-highlight-background); }
+.pp-body { flex-grow: 1; }
+.pp-page { padding: 8px 10px 16px 10px; }
+.pp-text { white-space: normal; margin: 2px 3px; }
+.pp-lead { white-space: normal; font-size: 13px; -unity-font-style: bold; margin: 8px 3px 6px 3px; }
+.pp-small { white-space: normal; margin: 0 3px 4px 3px; font-size: 11px; opacity: 0.85; }
+.pp-group { -unity-font-style: bold; margin: 12px 3px 3px 3px; white-space: normal; }
+.pp-main { height: 30px; margin: 8px 3px; -unity-font-style: bold; font-size: 13px; }
+.pp-pick { min-width: 46px; }
+.pp-pick--now { -unity-font-style: bold; border-color: var(--unity-colors-highlight-background); border-width: 2px; }
+.pp-worn { margin: 4px 3px 6px 3px; padding: 2px 0 2px 6px; border-left-width: 3px; border-left-color: var(--unity-colors-default-border); }
+.pp-link { white-space: normal; -unity-text-align: middle-left; flex-shrink: 1; }
+.pp-cell { width: 27%; white-space: normal; padding: 1px 3px; }
+.pp-cell--name { width: 46%; }
+.pp-page .unity-base-field__label { min-width: 110px; width: 38%; white-space: normal; flex-shrink: 1; }
+.pp-page .unity-toggle__text { white-space: normal; flex-shrink: 1; }
+.pp-page .unity-radio-button__text { white-space: normal; flex-shrink: 1; }
+.pp-page .unity-help-box { margin: 4px 3px; }
+.pp-page .unity-help-box__label { white-space: normal; font-size: 12px; }
+.pp-page Button { white-space: normal; }
+/* Unity keeps one shape per Japanese character, so bold and normal text would mix. */
+.pp-ja .pp-title, .pp-ja .pp-lead, .pp-ja .pp-group, .pp-ja .pp-step--now, .pp-ja .pp-main, .pp-ja .pp-pick--now { -unity-font-style: normal; }
+.pp-ja .pp-group { font-size: 13px; }

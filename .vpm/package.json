@@ -1,0 +1,28 @@
+{
+  "name": "com.nexrush.plotphysics",
+  "displayName": "PlotPhysics",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "Better chest physics for VRChat avatars, matched to physics research. A free Unity tool that sets up your PhysBones to move like NatuPy, a model fitted to finite-element simulations. For adult characters only.",
+  "keywords": [
+    "physbones",
+    "vrchat",
+    "unity",
+    "avatar",
+    "physics",
+    "chest",
+    "quest"
+  ],
+  "author": {
+    "name": "NexRush",
+    "url": "https://github.com/NexRushVr"
+  },
+  "license": "MIT",
+  "licenseUrl": "https://github.com/NexRushVr/plotphysics/blob/main/LICENSE",
+  "licensesUrl": "https://github.com/NexRushVr/plotphysics/blob/main/NOTICE",
+  "documentationUrl": "https://github.com/NexRushVr/plotphysics#readme",
+  "changelogUrl": "https://github.com/NexRushVr/plotphysics/blob/main/CHANGELOG.md",
+  "vpmDependencies": {
+    "com.vrchat.avatars": ">=3.10.6"
+  }
+}

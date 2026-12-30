@@ -1,0 +1,13 @@
+Library/
+Temp/
+Logs/
+obj/
+UserSettings/
+*.csproj
+*.sln
+*.unitypackage
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
