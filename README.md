@@ -10,11 +10,11 @@ It adds one component to your avatar and changes nothing else. Don't like it? De
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
-> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version and the new skin weights in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
+> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version, the new skin weights and an earlier build of the present motion in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
 
 ## Install
 
-You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. Below 3.10.6, only the pull of swinging arms is left out.
+You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. Below 3.10.6, the pull of swinging arms is left out, and the chest moves as in 0.2.0-beta.1.
 
 **Is your SDK older than 3.9.0?** VCC and ALCOM then update it when you add PlotPhysics. If VRCFury is in the project, update that first, to 1.1435 or newer: older versions don't work with the newest SDK, and you can't upload until VRCFury is updated.
 
@@ -76,7 +76,7 @@ The parts it uses work on both.
 <!-- numbers:cost -->
 | Setup | Constraints | Synced bits |
 | --- | --- | --- |
-| **As installed,** one / two breast bones per side | 18 / 20 | 8 |
+| **As installed,** one / two breast bones per side | 20 / 22 | 8 |
 | Without the in-game dial | 12 / 14 | 0 |
 <!-- /numbers -->
 
@@ -108,7 +108,7 @@ NatuPy is a model fitted to detailed physics simulations of one adult body. It w
 0% means it moves like the simulation, 100% is no better than a chest that doesn't move.
 
 <!-- numbers:chart -->
-![Chart: on average PlotPhysics is closer to the simulation than each of the 15 avatars with their own chest PhysBones. Dances with still arms: 46% off, middle avatar 174%. Dances with real arms: 60% against 131%. Running: 56% against 143%.](docs/images/chart-close.png)
+![Chart: on average PlotPhysics is closer to the simulation than each of the 15 avatars with their own chest PhysBones. Dances with still arms: 46% off, middle avatar 174%. Dances with real arms: 60% against 131%. Running: 55% against 143%.](docs/images/chart-close.png)
 
 The avatars come from one PC and are not a random sample. In 64 of 12,312 single comparisons an avatar's own setting was as good or better, mostly with a sports bra. Our weakest clip is the sway with real arms: 89% off, against 116% for the middle avatar.
 <!-- /numbers -->
@@ -130,14 +130,14 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 - **Avatars that already have another breast physics add-on:** use only one of them. Such an add-on may do its work only during the upload. PlotPhysics checks for that at the end of the upload and stops it. The window, the preview and **Test the upload** can't see it.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 3,000 mL per side. We found no measurements of people above about 1,030 mL. The match is weakest up to 200 mL, in sports bras from 534 mL up, and in loose tops from about 860 mL up. NatuPy calls its own sports bra results not reliable yet.
-- **Single hops:** up and down, the chest moves 87 to 104% as far as in the simulation, on average over the nine sizes up to 985 mL. Without a bra it is much too little between 860 and 1,200 mL (47 to 59%), and up to 23% too much between 1,360 and 2,400 mL. In a bikini the lowest is 60%, at 985 mL or below. Above 985 mL we made the targets ourselves. We are working on it.
-- Up to 985 mL, some dances move more than the simulation, by about 15 to 30%. Too much? Turn the dial down.
-- **Above 985 mL,** a lively test dance reaches 70 to 114% of our targets in a loose top, least at 3,000 mL, and 88 to 123% with more support.
-- **Without a bra, big chests also swing in and out during a hop,** in step with going up and down. Between 860 and 1,200 mL that is 50 to 90 mm, up to as much as the up and down movement itself, and about 35 mm at 1,360 mL. In the simulation the two don't go together. We are working on it.
-- **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 1 cm as long as the avatar moves at a steady jog.
+- **Single hops:** up and down, the chest moves 93 to 105% as far as in the simulation with the dial in the middle, and 99 to 102% with the dial all the way up, on average over the nine sizes up to 985 mL. Single sizes go from 76% (985 mL without a bra) to 129% (534 mL in a sports bra) in the middle, and from 79% (985 mL without a bra) to 121% (534 mL without a bra) all the way up. Between 860 and 1,200 mL without a bra it is 76 to 96%, and there the shape of the movement is still only a rough match. Above 985 mL we made the targets ourselves.
+- Up to 985 mL, some dances move more than the simulation, by about 12 to 23%. Too much? Turn the dial down.
+- **Above 985 mL,** a lively test dance reaches 64 to 104% of our targets in a loose top, least at 3,000 mL, and 85 to 127% with more support.
+- **Sideways in a hop, without a bra:** in the simulation the chest also moves sideways, by 25 to 94 mm from 534 mL up. We leave most of that out, it moves 3 to 11 mm. With linked clothes, 860 and 985 mL still swing in and out by 37 to 50 mm in step with the hop, and 635 mL (dial all the way up), 1,200 and 1,500 mL swing more than in the last version, by 5 to 21 mm.
+- **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 8 mm as long as the avatar moves at a steady jog.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
-- After a teleport of 5 m the chest can swing out by up to 75 mm, 138 mm at the softest setting, for up to 1.6 seconds. With linked clothes at 985 mL it can be 104 mm. Above 985 mL it can be 140 and 187 mm, for up to 1.7 seconds.
-- **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't. A few of the old chest PhysBones can stay on the avatar without moving anything; they still count for the rank and for the Android and iOS limit.
+- After a teleport of 5 m the chest can swing out by up to 75 mm, 150 mm at the softest setting, for up to 1.2 seconds. With linked clothes at 985 mL it can be 102 and 126 mm. Above 985 mL it can be 140 and 176 mm, for up to 1.8 seconds.
+- **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't.
 - Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.

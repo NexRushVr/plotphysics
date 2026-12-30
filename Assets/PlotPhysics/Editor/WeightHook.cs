@@ -70,7 +70,7 @@ namespace NexRush.PlotPhysics
         /// </summary>
         public static void Change(PlotPhysics s, WeightMaker m, Action<Mesh> keep)
         {
-            if (!m.rig.target[0]) m.AddBones(); m.Apply(keep); if (m.bones == null || s.extraBones.Count > 0) return;
+            if (!m.rig.target[0]) m.AddBones(); m.Apply(keep); if (m.bones == null) return; Skeleton.Remember(m.bones); if (s.extraBones.Count > 0) return;
             s.leftBone = m.bones.main[0]; s.rightBone = m.bones.main[1]; foreach (var side in m.bones.outputs) foreach (var o in side) s.extraBones.Add(new OutputBone { bone = o.bone, follow = o.Part(s.support) });
         }
         static void Keep(Mesh m)

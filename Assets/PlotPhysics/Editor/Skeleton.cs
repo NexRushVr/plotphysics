@@ -371,6 +371,12 @@ namespace NexRush.PlotPhysics
         public static Transform RootOf(VRCPhysBone p) { return p.rootTransform ? p.rootTransform : p.transform; }
 
         /// <summary>
+        /// Bones of the breast that held skin before the better weights moved it to others, on the uploaded copy. Without this their PhysBones would look like those of a ribbon and stay.
+        /// </summary>
+        internal static void Remember(Skeleton k) { held.RemoveWhere(t => !t); held.UnionWith(k.breastBones); }
+        static readonly HashSet<Transform> held = new HashSet<Transform>(); HashSet<Transform> breastBones = new HashSet<Transform>();
+
+        /// <summary>
         /// Sorts the avatar's PhysBones. Replaced: those of the breast itself, or between it and the chest, and those of an outfit that brings its own copy of the
         /// breast bones. Told to skip the breast: those that start at the chest or higher. Left alone: everything else, also ribbons, cloth and jewellery
         /// that hang below a breast bone, even if they are part of the same mesh as the body.
@@ -383,8 +389,8 @@ namespace NexRush.PlotPhysics
             var breast = new HashSet<Transform>(moved);
             // Where the skin is cut away, only what is left of it and the likely main bone count: a bone further down may just as well carry a ribbon.
             var left = cut && read != null ? read.PerBone() : null; float c;
-            foreach (var b in moved) { var toTip = Chain(b); var likely = cut ? LikelyBelow(b, out c) : null; foreach (var t in b.GetComponentsInChildren<Transform>(true)) if ((!skin || (cut ? t == likely || left != null && Below(t, read.bones, left) > 0 : Carries(t) > 0)) && (Breast.IsMatch(t.name) || toTip.Contains(t) && !(ownSwing && Swings(t)))) breast.Add(t); }
-            var count = new int[2];
+            foreach (var b in moved) { var toTip = Chain(b); var likely = cut ? LikelyBelow(b, out c) : null; foreach (var t in b.GetComponentsInChildren<Transform>(true)) if ((!skin || (cut ? t == likely || left != null && Below(t, read.bones, left) > 0 : Carries(t) > 0 || held.Contains(t))) && (Breast.IsMatch(t.name) || toTip.Contains(t) && !(ownSwing && Swings(t)))) breast.Add(t); }
+            breastBones = breast; var count = new int[2];
             foreach (var p in root.GetComponentsInChildren<VRCPhysBone>(true))
             {
                 var start = RootOf(p); if (InClone(start)) continue; bool belowMoved = moved.Any(b => start.IsChildOf(b)), aboveMoved = !belowMoved && moved.Any(b => b.IsChildOf(start)) && !p.ignoreTransforms.Any(i => i && moved.All(b => b.IsChildOf(i)));

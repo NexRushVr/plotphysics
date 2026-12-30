@@ -8,24 +8,27 @@ namespace NexRush.PlotPhysics
 {
     // The file format: see tools/make_presets.py in the repository. Matrices are row by row, in body axes: x = left, y = up, z = forward.
     [Serializable] internal class PresetFile { public int version; public float body_height_m, lever_m, arm_slow_s, arm_smooth_s; public string source; public PresetCase[] cases; }
-    [Serializable] internal class PresetCase { public float size_ml, arm_soft; public string support, basis; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
+    [Serializable] internal class PresetCase { public float size_ml; public string support, basis; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
     [Serializable] internal class PresetBone { public float[] root, direction, limit_rotation; public float length, pull, spring, angle, stretch, squish; }
-    [Serializable] internal class PresetReadout { public float softness; public float[] bone, upright, arm; }
+    [Serializable] internal class PresetReadout { public float softness, smoothing_s; public float[] bone, upright, arm; }      // smoothing_s: the softer the chest, the later it follows. A time constant in seconds, 0 = none
 
-    // live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
+    // live-smooth.json and live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
     [Serializable] internal class LiveFile { public int version; public float[] softness; public LiveSize[] sizes; }
-    [Serializable] internal class LiveSize { public float size_ml; public PresetBone bone; public float[] shapes_bone, shapes_upright, shapes_arm, weights; }
+    [Serializable] internal class LiveSize { public float size_ml; public PresetBone bone; public float[] shapes_bone, shapes_upright, shapes_arm, weights, smoothing_s; }      // smoothing_s: one number per softness step
 
     /// <summary>Settings for an avatar whose support changes while it is worn.</summary>
     internal class LiveChoice
     {
-        public PresetBone bone; public float[] steps; public float[][] boneShapes, uprightShapes; public float[] armShape, weights;
+        public PresetBone bone; public float[] steps; public float[][] boneShapes, uprightShapes; public float[] armShape, weights, smoothing;
         /// <summary>Weight of each reader (2 bone, 2 upright, 1 arm swing) for one support and softness, 0 to 1.</summary>
         public float[] Weights(Support s, float softness)
         {
-            int i = 0; while (i < steps.Length - 2 && softness >= steps[i + 1]) i++; float t = Mathf.Clamp01((softness - steps[i]) / (steps[i + 1] - steps[i])); int at = (int)s * steps.Length;
+            float t; int i = Step(softness, out t), at = (int)s * steps.Length;
             return Enumerable.Range(0, 5).Select(n => Mathf.Lerp(weights[(at + i) * 5 + n], weights[(at + i + 1) * 5 + n], t)).ToArray();
         }
+        /// <summary>Time constant of the smoothing for one softness, in seconds.</summary>
+        public float Smoothing(float softness) { float t; int i = Step(softness, out t); return smoothing == null || smoothing.Length == 0 ? 0 : Mathf.Lerp(smoothing[i], smoothing[i + 1], t); }
+        int Step(float softness, out float t) { int i = 0; while (i < steps.Length - 2 && softness >= steps[i + 1]) i++; t = Mathf.Clamp01((softness - steps[i]) / (steps[i + 1] - steps[i])); return i; }
     }
 
     /// <summary>How a breast with a root bone and a main bone shares the movement. The main bone gets all of it, the root bone 1 - a * c.</summary>
@@ -41,25 +44,19 @@ namespace NexRush.PlotPhysics
     {
         public PresetFile file; public float[] tip; public PresetBone bone;
         public PresetReadout normal, soft, firm;                                     // as asked, softest and firmest in the file; all three read the same hidden bone
-        public float softness, firmest, softest, armSoft; public bool clamped; public string text;
+        public float softness, firmest, softest; public bool clamped; public string text;
         /// <summary>Where the chosen softness sits between firmest (0) and softest (1).</summary>
         public float SoftnessDial { get { return softest > firmest ? (softness - firmest) / (softest - firmest) : 0; } }
-        /// <summary>
-        /// How much of the arm swing is left at the soft end, as a multiple of the setting r. One reader serves both ends, so it is the part of the soft end's swing that
-        /// points the same way. The file has this number for the firmest setting (armSoft); in between it runs over to the plain part.
-        /// </summary>
-        public float ArmAtSoftEnd(PresetReadout r)
-        {
-            float top = Along(soft.arm, firm.arm), one = top > 1e-6f ? armSoft / top : 1; return Along(soft.arm, r.arm) * Mathf.Lerp(one, 1, r.softness - firmest);
-        }
-        static float Along(float[] a, float[] b) { float n = b[0] * b[0] + b[1] * b[1] + b[2] * b[2]; return n < 1e-9f ? 0 : Mathf.Max(0, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / n); }
     }
 
     internal static class Presets
     {
-        const string FileGuid = "c4e57a0170c84f0ab1d5b6f0c3a7e201";   // found by GUID, so the folder may sit in Assets or in Packages
+        // Found by GUID, so the folder may sit in Assets or in Packages. Since VRChat SDK 3.10.6 constraints can smooth, and the softer half of the dial is made for that. Its settings would be wrong
+        // without the smoothing, so a project with an older SDK gets the complete files of 0.1.0-beta.3, which do without.
+        static string FileGuid { get { return RigBuilder.CanSmooth ? "5b1f0d7c92e64a3f8c60e7a94d25b318" : "c4e57a0170c84f0ab1d5b6f0c3a7e201"; } }
+        static string LiveGuid { get { return RigBuilder.CanSmooth ? "c86a3e41d5f7429b9a1c7f02be5d6043" : "3f6c9b2e8d174a5cb0e1a7d4c52f8b96"; } }
+        static int Version { get { return RigBuilder.CanSmooth ? 2 : 1; } }
         const string BonesGuid = "7a2d5f1f4c1e4b7a9d0c3e8b6f2a9c14";
-        const string LiveGuid = "3f6c9b2e8d174a5cb0e1a7d4c52f8b96";
         public static readonly string[] Keys = { "none", "bikini", "bra", "sports", "max" };
         static PresetFile cached; static Hash128 cachedHash;
 
@@ -80,7 +77,7 @@ namespace NexRush.PlotPhysics
             var hash = AssetDatabase.GetAssetDependencyHash(AssetDatabase.GUIDToAssetPath(FileGuid));
             if (cached != null && hash == cachedHash) return cached;
             var f = Read<PresetFile>(FileGuid);
-            if (f == null || f.version != 1 || f.cases == null || f.cases.Length == 0) throw new BuildError("The preset file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
+            if (f == null || f.version != Version || f.cases == null || f.cases.Length == 0 || RigBuilder.CanSmooth && !f.cases.Any(c => c.readouts.Any(r => r.smoothing_s > 0))) throw new BuildError("The preset file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
             cachedHash = hash; return cached = f;
         }
 
@@ -112,7 +109,7 @@ namespace NexRush.PlotPhysics
             float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
             if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b;                                             // 635 means the 635.07 entry
             double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
-            var r = new PresetChoice { file = f, tip = Mix(a.tip, b.tip, t), armSoft = Mix(a.arm_soft, b.arm_soft, t), firmest = a.readouts.Min(x => x.softness), softest = a.readouts.Max(x => x.softness) };
+            var r = new PresetChoice { file = f, tip = Mix(a.tip, b.tip, t), firmest = a.readouts.Min(x => x.softness), softest = a.readouts.Max(x => x.softness) };
             r.bone = Mix(a.bone, b.bone, t);
             r.softness = Mathf.Clamp(softness, r.firmest, r.softest);
             Func<float, PresetReadout> at = s => Mix(At(a, s), At(b, s), t); r.normal = at(r.softness); r.soft = at(r.softest); r.firm = at(r.firmest);
@@ -127,11 +124,11 @@ namespace NexRush.PlotPhysics
         /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included.</summary>
         public static LiveChoice PickLive(float sizeMl)
         {
-            var f = Read<LiveFile>(LiveGuid); if (f == null || f.version != 1 || f.sizes == null || f.sizes.Length == 0) throw new BuildError("The clothing file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
+            var f = Read<LiveFile>(LiveGuid); if (f == null || f.version != Version || f.sizes == null || f.sizes.Length == 0 || RigBuilder.CanSmooth && f.sizes.Any(c => c.smoothing_s == null || c.smoothing_s.Length != f.softness.Length)) throw new BuildError("The clothing file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
             var row = f.sizes.OrderBy(c => c.size_ml).ToArray(); float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
             if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b; double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
             Func<float[], int, float[][]> cut = (x, n) => Enumerable.Range(0, x.Length / n).Select(i => x.Skip(i * n).Take(n).ToArray()).ToArray();
-            return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t) };
+            return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t), smoothing = RigBuilder.CanSmooth ? Mix(a.smoothing_s, b.smoothing_s, t) : null };
         }
 
         static PresetBone Mix(PresetBone a, PresetBone b, double t)
@@ -145,7 +142,7 @@ namespace NexRush.PlotPhysics
             var s = c.readouts.OrderBy(x => x.softness).ToArray(); var lo = s.LastOrDefault(x => x.softness <= softness) ?? s[0]; var hi = s.FirstOrDefault(x => x.softness >= softness) ?? s[s.Length - 1];
             return Mix(lo, hi, hi.softness > lo.softness ? ((double)softness - lo.softness) / ((double)hi.softness - lo.softness) : 0);
         }
-        static PresetReadout Mix(PresetReadout a, PresetReadout b, double t) { return new PresetReadout { softness = Mix(a.softness, b.softness, t), bone = Mix(a.bone, b.bone, t), upright = Mix(a.upright, b.upright, t), arm = Mix(a.arm, b.arm, t) }; }
+        static PresetReadout Mix(PresetReadout a, PresetReadout b, double t) { return new PresetReadout { softness = Mix(a.softness, b.softness, t), smoothing_s = Mix(a.smoothing_s, b.smoothing_s, t), bone = Mix(a.bone, b.bone, t), upright = Mix(a.upright, b.upright, t), arm = Mix(a.arm, b.arm, t) }; }
         static float Mix(float a, float b, double t) { return (float)(a + (b - (double)a) * t); }
         static float[] Mix(float[] a, float[] b, double t) { return a.Select((v, i) => Mix(v, b[i], t)).ToArray(); }
     }

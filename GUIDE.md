@@ -191,7 +191,7 @@ The [web page](https://nexrushvr.github.io/plotphysics/) also shows plain PhysBo
 In the [comparison with the simulation](README.md#how-close-is-it), the avatar's own bones get about 70% for dancing with still arms and 80% for running. With three added objects per side it is about 50% and 70%.
 
 <!-- numbers:by-hand -->
-PlotPhysics gets 46% for the same dances and 56% for running.
+PlotPhysics gets 46% for the same dances and 55% for running.
 <!-- /numbers -->
 
 These numbers come from the page's own copy of the physics. A script in Unity agreed with them to within 2 points on average. Nobody has built one by hand on a real avatar yet. At full running speed the chest can also shake: about 1 mm on a single bone, up to 5 mm on two bones in a row, and with the three added objects 4 to 6 mm in a bra and 12 to 16 mm without.

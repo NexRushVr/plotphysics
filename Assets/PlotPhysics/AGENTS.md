@@ -53,7 +53,7 @@ Unity -batchmode -projectPath "<project>" -executeMethod NexRush.PlotPhysics.Cli
 ```json
 {"schema": 1, "tool": "PlotPhysics", "command": "plan", "ok": true, "problems": [],
  "changes": [{"setting": "component", "from": null, "to": "added to My Avatar"}],
- "on_upload": {"adds_constraints": 20, "adds_physbones": 3, "removes_physbones": 4, "adds_contacts": 0, "adds_synced_bits": 8},
+ "on_upload": {"adds_constraints": 22, "adds_physbones": 3, "removes_physbones": 4, "adds_contacts": 0, "adds_synced_bits": 8},
  "cost": {"rank_pc_before": "Medium", "rank_pc_after": "Medium"}}
 ```
 

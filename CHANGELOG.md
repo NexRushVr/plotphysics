@@ -2,6 +2,48 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.2.0-beta.2
+
+This version is about hops, and about the upper half of the dial. **Did you choose no bra or a bikini in step 3? Or do you turn the dial above the middle, use a softness above 1, or use linked clothes? Then update and upload your avatar again.** Your settings stay. This comes from simulation and tests in Unity. In a headset, one person has worn an earlier build with this motion, on one avatar and at one size. The touch fix is the same as in 0.2.0-beta.1.
+
+**Better with the dial above the middle**
+- A soft chest should follow the body a moment later than a firm one. Until now it only moved more, and even a little too early. Now it comes later, as in the simulation, so it should feel softer and heavier instead of only bigger.
+- In movements we had not used for tuning, the chest is now 71% off with the dial all the way up, before 80%. With softness 1.5 in step 3 it is 67% instead of 71%. With the dial at three quarters the gain is small. 0% means it moves like the simulation, 100% is no better than a chest that doesn't move.
+- With the dial all the way up, the chest trembles less while you run fast.
+
+**Better hops**
+- **Big chests without a bra no longer hop far too low.** Between 860 and 1,200 mL they now reach 76 to 82% of the simulation's height with the dial in the middle, before 47 to 59%. All the way up it is 79 to 96%, before 53 to 86%. In a bikini at 985 mL it is 83% instead of 60%, and all the way up 102% instead of 97%.
+- **Without a bra, the chest no longer swings in and out in step with a hop.** That was up to 117 mm and a mistake in our settings. In the simulation the chest does move sideways, but at other moments. With linked clothes it is mostly gone at 2,400 and 3,000 mL too; at other sizes a part of it is left, see below.
+- **Hops, up and down:** with the dial all the way up, 99 to 102% as far as in the simulation, before 97 to 104%, on average over the nine sizes up to 985 mL. Of all 56 sizes and kinds of support, 25 got closer and 6 got worse, most of all 300 mL in a sports bra: 107% instead of 102%. With the dial in the middle, 93 to 105% as far as in the simulation, before 87 to 104%, on average over the nine sizes up to 985 mL. Of all 56 sizes and kinds of support, 6 got closer and 1 got worse, 860 mL in a sports bra: 102% instead of 100%.
+
+**What got worse**
+- **After a teleport with the dial all the way up,** the chest swings out 4 to 16 mm further than before in a third of our test cases (each size with each kind of support), most of all at 1,900 mL in a bra: 137 mm instead of 121. With linked clothes it is up to 18 mm more, at 2,400 mL in a bra: 121 instead of 102. The worst case got better, 176 mm instead of 187, and on average it is about the same. In the middle of the dial only two cases changed: 1,500 mL in a bra from 82 to 89 mm, and with linked clothes 1,900 mL in a bikini from 100 to 104.
+- **Hops that were higher than the simulation are a little lower now.** At 635 mL without a bra and the dial all the way up that is 134 mm instead of 149. The simulation has 133.
+- **With linked clothes,** hops without a bra at 3,000 mL are lower: 87% of the simulation's height instead of 98% in the middle of the dial, and 80% instead of 88% all the way up. At 635 mL in a bra or sports bra they are 1 to 5 points lower. Without a bra some of the swing in and out is left, 37 to 50 mm at 860 and 985 mL. It got bigger at 1,200 and 1,500 mL, by 5 to 10 mm, and at 635 mL with the dial all the way up: 25 mm instead of 4.
+- **Dancing without a bra at 2,400 and 3,000 mL** moves the chest less: 75% and 64% as far as our targets in our test dance, before 84% and 70%.
+- **Running with the dial all the way up,** without a bra or with one, is a little less exact in one of our tests: 91% off instead of 87%, and 66% instead of 55%. With a sports bra it got better.
+- **In the middle of the dial** some sizes without a bra tremble a little more while you run fast, most at 985 mL: 4.5 mm instead of 2.8.
+- **While the avatar moves at a steady 4 m/s with the dial all the way up,** the chest hangs a little further off its place in some cases. With linked clothes at 1,500 mL it is 1 to 2 mm more, for example 3.3 mm instead of 1.0 in a bra. In a bikini at 1,350 mL it is 7.0 mm; before, it changed from test to test between 5.2 and 8.6. At 3,000 mL without a bra or in a bikini it can be about 1 mm more. In a bra at 1,900 mL it is 1 mm instead of 0 at walking speed. On average over all our cases it hangs off 0.8 mm less than before.
+- **Without a bra at softness 1.5,** next to nothing is gained, and 534, 635 and 985 mL are a little less exact.
+- **At 3,000 mL** the chest trembled by 2 to 3 mm in two test runs.
+- Not worse, but not solved: walking with the dial all the way up moves the chest only a little more than half as far as in the simulation.
+
+**With the dial in the middle**
+- **No bra from 400 mL up, or a bikini from about 740 mL up:** you will notice the better hops above. Other movements change too, because the same false swing was in them.
+- **Bra or sports bra:** you will hardly notice anything. The biggest change is at 1,500 mL in a bra, where hops are about 5 mm higher.
+- **Linked clothes:** all sizes have new settings. Up to 985 mL the difference is about 2 mm at most, up to 1,900 mL about 5. At 2,400 and 3,000 mL it is up to 16 and 46 mm, mostly because the false swing is gone there. On average it is a little closer to the simulation than before. A bikini at 635 mL got a little less exact.
+
+**Fixed: a chest that sits a little off its place far out in a big world**
+- Unity works with rounded numbers, and the further you are from the middle of a world, the coarser they get. With some settings our rig made that much bigger, and the chest could rest a few millimetres off its place. In 0.2.0-beta.1 it was worst at 1,900 and 2,400 mL in a bra: up to 9 mm at 300 m from the middle, and up to 28 mm at 1,000 m.
+- Now it is at most 2 mm at 300 m, and mostly below 1 mm at 1,000 m, at worst 6. Up to 100 m you would not have seen it before either.
+
+**Fixed: old chest PhysBones that stayed on the avatar**
+- Avatars with several small chest bones per side could keep the PhysBones on them when *PlotPhysics better weights* had moved the skin to the main bones. They moved nothing, but they counted for the rank and for the Android and iOS limit. Now they go. Ribbons and jewellery keep theirs.
+
+**Good to know**
+- With the dial it needs two more constraints, now 22 with two breast bones per side. The number of PhysBones, the synced bits and your avatar's performance rank stay the same.
+- It needs VRChat SDK 3.10.6 or newer. On an older one the chest moves as in 0.2.0-beta.1.
+
 ## 0.2.0-beta.1
 
 This is 0.1.0-beta.3 plus skin weights: how far the skin follows the chest bones. Your settings stay. The motion stays the same too, except on bodies that are cut away under the clothes. Touch reaches less far on many avatars, see below.

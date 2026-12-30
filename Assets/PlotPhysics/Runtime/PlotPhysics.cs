@@ -12,7 +12,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The same without spaces, for hidden objects, the menu parameters and the temporary folder.</summary>
         public const string Id = "PlotPhysics";
         /// <summary>The full version, as in the name of the release. package.json leaves out the part about a test version.</summary>
-        public const string Version = "0.2.0-beta.1";
+        public const string Version = "0.2.0-beta.2";
         /// <summary>Size a new component starts with, in mL.</summary>
         public const float DefaultSize = 534.21f;
     }
@@ -70,7 +70,7 @@ namespace NexRush.PlotPhysics
         [Tooltip("While one of these is switched on, its support counts instead of the normal one. If several are on, the firmest one wins.")]
         public List<Garment> clothes = new List<Garment>();
         public bool touch = true;
-        [Tooltip("Adds the small pull of swinging arms. An arm that is held still adds nothing. Costs 3 more constraints.")]
+        [Tooltip("Adds the small pull of swinging arms. An arm that is held still adds nothing. Costs 3 to 5 more constraints.")]
         public bool armSwing = true;                                            // was "armLevers" before the first release; scenes from then take the new default
 
         [Tooltip("Height of the body in metres. 0 = worked out from the avatar's view position.")]

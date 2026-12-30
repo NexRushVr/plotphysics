@@ -17,7 +17,7 @@ namespace NexRush.PlotPhysics
     ///   Upright    a lever under the avatar root that always points up; seen from the chest it shows how far the body leans
     ///   Slow       a copy of the arm swing that lags behind. The arm readers sit in it, so they only see how the arms move, not where they are held
     ///   Reader     a constraint into a turned and scaled holder, which multiplies a movement by any 3x3 matrix
-    ///   Sum        the average of the readers = the displacement of one breast
+    ///   Sum        the average of the readers = the displacement of one breast. With a dial there are two per side, as set and softest. The softer one follows a little later: it smooths by up to 0.07 s
     ///   Drive      one constraint per side that blends rest / normal / soft and moves the breast bone
     /// </summary>
     internal class RigBuilder
@@ -59,38 +59,41 @@ namespace NexRush.PlotPhysics
             {
                 string n = side == 0 ? "Left" : "Right"; var target = k.main[side]; var rest = Copy(target, "Rest" + n);
                 Matrix3 G(float[] rows) { var m = Matrix3.FromRows(rows); return side == 0 ? m.FlipX() : m; }         // preset = left side in x-left axes; the right side is its mirror image
-                Transform Arm(float[] g, float times)                                                                // both breasts go to the same side, so the mirror image also changes sign
+                Transform Arm(float[] g, float times, string tag = "")                                               // both breasts go to the same side, so the mirror image also changes sign
                 {
                     var m = Matrix3.Zero; for (int i = 0; i < 3; i++) m.m[i, 2] = (i == 0 && side == 0 ? -1 : 1) * (side == 0 ? 1 : -1) * g[i] * times;
-                    var t = Holder(slow, n + "Arm", m, Vector3.zero); Average(t, c.file.arm_smooth_s, elbowL, elbowR); return t;
+                    var t = Holder(slow, n + tag + "Arm", m, Vector3.zero); Average(t, c.file.arm_smooth_s, elbowL, elbowR); return t;
                 }
                 // Every reader is built "count" times too strong and gets 1/count of the weight. The weights of a sum always add up to 1, or the bone would drift away.
-                Transform arm = null; float armSoft = 0, count = 2;
-                if (arms && live == null) { var from = s.slider && s.softnessDial ? c.firm : c.normal; armSoft = s.slider ? c.ArmAtSoftEnd(from) : 0; count = 2 + Mathf.Max(1, armSoft); arm = Arm(from.arm, count); }
-                Transform Sum(PresetReadout r, string tag, float swing)
+                float count = arms ? 3 : 2;
+                Transform Sum(PresetReadout r, string tag)
                 {
                     // The sum starts exactly on the breast bone. Its scale is the strength, per axis.
                     var at = SumFrame(target, rest, n + tag); var bones = Reader(n + tag + "Bone", end, G(r.bone) * count); var lean = Reader(n + tag + "Upright", upTip, G(r.upright) * count);
                     var sum = Point(at, n + tag, Vector3.zero); var p = Constrain(sum.gameObject, sum); p.SolveInLocalSpace = true; Source(p, bones, 1 / count); Source(p, lean, 1 / count);
-                    if (arm) { if (swing > 0) Source(p, arm, swing / count); float left = 1 - (2 + swing) / count; if (left > 1e-6f) Source(p, Point(at, n + tag + "Zero", Vector3.zero), left); }
-                    return sum;
+                    if (arms) Source(p, Arm(r.arm, count, tag), 1 / count); Smooth(p, r.smoothing_s); return sum;
                 }
                 // The same with weights that the animator sets: a few fixed readers, and every support and softness is a set of weights. What is missing to 1 is rest.
-                Transform LiveSum()
+                // Two sums share the readers. Without smoothing (an older SDK) one is enough, and its weights follow the dial as well.
+                List<Transform> LiveSums()
                 {
-                    var at = SumFrame(target, rest, n); var read = new List<Transform> { Point(at, n + "Zero", Vector3.zero) }; int all = arms ? 5 : 4;
+                    var at = SumFrame(target, rest, n); var read = new List<Transform> { Point(at, n + "Zero", Vector3.zero) }; int all = arms ? 5 : 4; var made = new List<Transform>(); float set = s.slider && s.softnessDial ? c.firmest : c.softness;
                     for (int i = 0; i < 2; i++) read.Add(Reader(n + "Bone" + i, end, G(live.boneShapes[i]) * all)); for (int i = 0; i < 2; i++) read.Add(Reader(n + "Upright" + i, upTip, G(live.uprightShapes[i]) * all));
                     if (arms) read.Add(Arm(live.armShape, all));
-                    var sum = Point(at, n, Vector3.zero); var p = Constrain(sum.gameObject, sum); p.SolveInLocalSpace = true;
-                    Func<int, Support, float[]> w = (dial, support) => { var x = live.Weights(support, dial == 2 ? c.softest : dial == 3 ? (c.firmest + c.softest) / 2 : s.slider && s.softnessDial ? c.firmest : c.softness).Take(all).Select(v => dial == 0 ? 0 : v / all).ToList(); x.Insert(0, 1 - x.Sum()); return x.ToArray(); };
-                    var now = Start(w); for (int i = 0; i < read.Count; i++) Source(p, read[i], now[i]); drives.Add(new Drive { constraint = p, weights = w }); return sum;
+                    void One(string tag, Func<int, float> soft, float seconds)
+                    {
+                        var sum = Point(at, n + tag, Vector3.zero); var p = Constrain(sum.gameObject, sum); p.SolveInLocalSpace = true;
+                        Func<int, Support, float[]> w = (dial, support) => { var x = live.Weights(support, soft(dial)).Take(all).Select(v => dial == 0 && !TwoLive ? 0 : v / all).ToList(); x.Insert(0, 1 - x.Sum()); return x.ToArray(); };
+                        var now = Start(w); for (int i = 0; i < read.Count; i++) Source(p, read[i], now[i]); drives.Add(new Drive { constraint = p, weights = w }); Smooth(p, seconds); made.Add(sum);
+                    }
+                    if (TwoLive) { One("", dial => set, live.Smoothing(set)); One("Soft", dial => c.softest, live.Smoothing(c.softest)); }
+                    else One("", dial => dial == 2 ? c.softest : dial == 3 ? (c.firmest + c.softest) / 2 : set, live.Smoothing(set));
+                    return made;
                 }
 
                 // What the bones are blended from: the resting place first, then the sums. mix = weights of the sums for a dial position.
-                List<Transform> parts; Func<int, float[]> mix;
-                if (live != null) { parts = new List<Transform> { rest, LiveSum() }; mix = dial => new[] { 1f }; }
-                else if (!s.slider) { parts = new List<Transform> { rest, Sum(c.normal, "", 1) }; mix = dial => new[] { 1f }; }
-                else { parts = new List<Transform> { rest, Sum(s.softnessDial ? c.firm : c.normal, "", 1), Sum(c.soft, "Soft", armSoft) }; mix = dial => new[] { dial == 1 ? 1f : dial == 3 ? 0.5f : 0, dial == 2 ? 1f : dial == 3 ? 0.5f : 0 }; }
+                var parts = new List<Transform> { rest }; Func<int, float[]> mix = dial => new[] { 1f }; if (live != null) parts.AddRange(LiveSums()); else { parts.Add(Sum(s.slider && s.softnessDial ? c.firm : c.normal, "")); if (s.slider) parts.Add(Sum(c.soft, "Soft")); }
+                if (parts.Count == 3) mix = dial => new[] { dial == 1 ? 1f : dial == 3 ? 0.5f : 0, dial == 2 ? 1f : dial == 3 ? 0.5f : 0 };
                 bool animated = live != null || s.slider; var normal = parts[1];
                 var list = k.outputs[side].Where(o => (o.gain - Above(o, k.outputs[side])).Size > 1e-4).ToList(); Transform blend = null;
                 VRCPositionConstraint Blend(GameObject holder, Transform goal, List<Transform> from, Func<int, Support, float[]> w)
@@ -131,6 +134,9 @@ namespace NexRush.PlotPhysics
             foreach (var fit in touches) fit();      // last, when it is settled which bones belong to them
             foreach (var g in asleep) g.SetActive(true);
         }
+
+        /// <summary>Clothes that switch the support, with a dial: two sums per side, because each softness has a smoothing of its own.</summary>
+        bool TwoLive { get { return live != null && s.slider && CanSmooth; } }
 
         /// <summary>The weights before anyone touches a dial.</summary>
         float[] Start(Func<int, Support, float[]> w)
@@ -303,10 +309,11 @@ namespace NexRush.PlotPhysics
         }
         static void Ready(VRCConstraintBase p, Transform target) { p.TargetTransform = target; p.Locked = true; p.IsActive = true; p.GlobalWeight = 1; }
         static void Source(VRCConstraintBase p, Transform t, float weight) { p.Sources.Add(new VRCConstraintSource { SourceTransform = t, Weight = weight }); }   // the shorter helpers came after SDK 3.7
-        // Smoothing came with VRChat SDK 3.10.6. Looked up by name, so that the tool still compiles with older ones and then leaves the arm swing out.
+        // Smoothing came with VRChat SDK 3.10.6. Looked up by name, so that the tool still compiles with older ones and then leaves the arm swing out and uses other settings (see Presets).
         static readonly System.Reflection.FieldInfo Smoothing = typeof(VRCPositionConstraint).GetField("SmoothingFactor"); public static bool CanSmooth { get { return Smoothing != null; } }
+        static void Smooth(VRCPositionConstraint p, float seconds) { if (seconds > 0) Smoothing.SetValue(p, seconds); }
         /// <summary>Follows the middle of two points, with a time constant in seconds. It smooths in play mode only.</summary>
-        void Average(Transform target, float seconds, Transform a, Transform b) { var p = Constrain(target.gameObject, target); Smoothing.SetValue(p, seconds); Source(p, a, 0.5f); Source(p, b, 0.5f); }
+        void Average(Transform target, float seconds, Transform a, Transform b) { var p = Constrain(target.gameObject, target); Smooth(p, seconds); Source(p, a, 0.5f); Source(p, b, 0.5f); }
         void Link(GameObject holder, Transform target, Transform source) { Source(Constrain(holder, target, holder.transform.parent ? null : hidden), source, 1); }
     }
 }

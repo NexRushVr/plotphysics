@@ -36,7 +36,7 @@
         "in_game_dial": {"type": "boolean", "default": true, "description": "A dial in the avatar's menu. Costs 8 synced bits."},
         "softness_dial": {"type": "boolean", "default": false, "description": "A second dial, 8 more bits."},
         "touch": {"type": "boolean", "default": true, "description": "Hands can push the chest."},
-        "arm_levers": {"type": "boolean", "default": true, "description": "Follow arm swing: adds the small pull of swinging arms. 3 more constraints. Left out, with a note, if the avatar has no Humanoid rig."},
+        "arm_levers": {"type": "boolean", "default": true, "description": "Follow arm swing: adds the small pull of swinging arms. 3 to 5 more constraints. Left out, with a note, if the avatar has no Humanoid rig."},
         "mobile_loss_accepted": {"type": "boolean", "default": false, "description": "Only if the person clearly says yes: this avatar may lose all PhysBones, contacts and constraints on Android and iOS, because it goes above a limit there. See the code mobile_limits. Left out = an earlier yes stays."},
         "clothes": {"type": "array", "items": {"$ref": "#/$defs/garment"}, "description": "While one of these is switched on, its support counts instead of support, also if it is softer; if several are on, the firmest one wins. Left out = the links that exist stay. [] = none."},
         "left_bone": {"type": "string", "default": "", "description": "Path below the avatar as inspect prints it, or a name that occurs once. Empty = automatic. Left as the avatar sees it."},

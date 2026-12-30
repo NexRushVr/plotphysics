@@ -18,9 +18,10 @@ namespace NexRush.PlotPhysics
         public static Matrix3 operator -(Matrix3 a, Matrix3 b) { var r = Zero; for (int i = 0; i < 9; i++) r.m[i / 3, i % 3] = a.m[i / 3, i % 3] - b.m[i / 3, i % 3]; return r; }
         public double Size { get { double x = 0; foreach (var v in m) x += v * v; return Math.Sqrt(x); } }
 
+        const double Least = 0.01;
         /// <summary>
         /// Two nested transforms (outer: rotation and scale, inner: rotation) such that a point p, seen from inside them, reads (this matrix) * p.
-        /// A direction with no gain gets a scale 10,000 times larger instead of an infinite one.
+        /// A direction with little or no gain gets a scale at most 100 times larger than the others. Unity works with rounded numbers: at 600 times the chest sat up to 1 cm off its place.
         /// </summary>
         public void ToHolder(out Quaternion outer, out Vector3 scale, out Quaternion inner)
         {
@@ -49,7 +50,7 @@ namespace NexRush.PlotPhysics
             U[1] = (U[1] - Vector3.Dot(U[1], U[0]) * U[0]).normalized;
             Vector3 v3 = Vector3.Cross(V[0], V[1]), u3 = Vector3.Cross(U[0], U[1]); double sign = 0;
             for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) sign += u3[i] * m[i, k] * v3[k];
-            V[2] = v3; U[2] = u3; scale = new Vector3((float)(1 / sv[0]), (float)(1 / sv[1]), (float)((sign < 0 ? -1 : 1) / sv[2]));
+            V[2] = v3; U[2] = u3; for (int n = 1; n < 3; n++) sv[n] = Math.Max(sv[n], Least * top); scale = new Vector3((float)(1 / sv[0]), (float)(1 / sv[1]), (float)((sign < 0 ? -1 : 1) / sv[2]));
             outer = Quaternion.LookRotation(V[2], V[1]); inner = Quaternion.Inverse(Quaternion.LookRotation(U[2], U[1]));
         }
     }

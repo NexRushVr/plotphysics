@@ -52,7 +52,7 @@ namespace NexRush.PlotPhysics
             int linked = Clothes.Used(s).Count; if (linked > 0) Info(linked + " garment(s) change the support. With all of them off it is \"" + Presets.Label(s.support) + "\". No synced parameters; " + (linked + Clothes.Levels(s).Length) + " contacts."); else if (s.clothes.Count > 0) Info("All of these give the same support as \"" + Presets.Label(s.support) + "\", so nothing changes. Choose the support without clothes above.");
             Check("touch", "React to hands", "It gives way when a hand bumps into it. Settings of the PhysBones it replaces are kept.");
             if (s.touch && found != null && found.ShortTouch != null) EditorGUILayout.HelpBox(found.ShortTouch, MessageType.Warning);
-            Check("armSwing", "Follow arm swing", "Adds the small pull of swinging arms. Costs 3 more constraints."); if (s.armSwing && found != null && !found.Arms) Info(found.NoArms);
+            Check("armSwing", "Follow arm swing", "Adds the small pull of swinging arms. Costs 3 to 5 more constraints."); if (s.armSwing && found != null && !found.Arms) Info(found.NoArms);
             if (tuning = EditorGUILayout.Foldout(tuning, "Fine tuning", true))
             {
                 EditorGUI.indentLevel++;
