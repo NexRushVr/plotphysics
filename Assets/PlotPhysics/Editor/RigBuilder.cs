@@ -128,6 +128,7 @@ namespace NexRush.PlotPhysics
             }
             // A PhysBone that the avatar keeps would also swing the parts we put below its root, so it is told to skip them.
             foreach (var p in k.root.GetComponentsInChildren<VRCPhysBone>(true)) { var r = Skeleton.RootOf(p); if (!r.IsChildOf(hidden) && !r.IsChildOf(under)) foreach (var t in added) if (t != r && t.IsChildOf(r) && !p.ignoreTransforms.Contains(t)) p.ignoreTransforms.Add(t); }
+            foreach (var fit in touches) fit();      // last, when it is settled which bones belong to them
             foreach (var g in asleep) g.SetActive(true);
         }
 
@@ -172,12 +173,47 @@ namespace NexRush.PlotPhysics
             old = k.main.Select(b => k.remove.FirstOrDefault(p => { var r = Skeleton.RootOf(p); return r.IsChildOf(b) || b.IsChildOf(r); })).Select(p => p ? Settings(p) : null).ToArray();
             foreach (var p in k.remove) UnityEngine.Object.DestroyImmediate(p);
         }
-        class TouchSettings { public float radius; public List<VRCPhysBoneColliderBase> colliders; public string parameter; public VRCPhysBoneBase.AdvancedBool collide, grab, pose; public VRCPhysBoneBase.PermissionFilter fCollide, fGrab, fPose; public VRCPhysBoneBase.MultiChildType children; public List<Transform> ignore; public Transform root; }
-        TouchSettings[] old;
+        class TouchSettings { public List<Part> reach; public List<VRCPhysBoneColliderBase> colliders; public string parameter; public VRCPhysBoneBase.AdvancedBool collide, grab, pose; public VRCPhysBoneBase.PermissionFilter fCollide, fGrab, fPose; public VRCPhysBoneBase.MultiChildType children; public List<Transform> ignore; public Transform root; }
+        TouchSettings[] old; readonly List<Action> touches = new List<Action>();
         static TouchSettings Settings(VRCPhysBone p)
         {
-            var r = Skeleton.RootOf(p); float world = p.radius * Mathf.Max(Mathf.Abs(r.lossyScale.x), Mathf.Abs(r.lossyScale.y), Mathf.Abs(r.lossyScale.z));
-            return new TouchSettings { radius = world, colliders = p.colliders.ToList(), parameter = p.parameter, collide = p.allowCollision, grab = p.allowGrabbing, pose = p.allowPosing, fCollide = p.collisionFilter, fGrab = p.grabFilter, fPose = p.poseFilter, children = p.multiChildType, ignore = p.ignoreTransforms.ToList(), root = r };
+            var r = Skeleton.RootOf(p);
+            return new TouchSettings { reach = Reach(p), colliders = p.colliders.ToList(), parameter = p.parameter, collide = p.allowCollision, grab = p.allowGrabbing, pose = p.allowPosing, fCollide = p.collisionFilter, fGrab = p.grabFilter, fPose = p.poseFilter, children = p.multiChildType, ignore = p.ignoreTransforms.ToList(), root = r };
+        }
+
+        // From one joint of a PhysBone to the next, in the world, with the radius at both ends. In between VRChat goes over in a straight line.
+        struct Part { public Vector3 a, b; public float ra, rb; }
+        /// <summary>
+        /// How far a PhysBone really reaches. Most makers draw a curve over the radius, so the number alone says little: 25 cm can mean 5. VRChat reads the curve by the number
+        /// of the bone, not by its distance, and takes the scale of the last bone of a branch for that whole branch (measured in Unity).
+        /// </summary>
+        static List<Part> Reach(VRCPhysBone p) { return Joints(p).Select(j => new Part { a = j.from, b = j.at, ra = j.fromRadius * j.size, rb = j.radius * j.size }).ToList(); }
+        struct Joint { public Vector3 from, at; public float fromRadius, radius, ratio, size; }
+        static List<Joint> Joints(VRCPhysBone p)
+        {
+            p.InitTransforms(true); var l = new List<Joint>(); Func<int, float> ratio = i => { float x = p.CalcTransformRatio(i); return x > 0 ? Mathf.Min(x, 1) : 0; }, radius = i => p.CalcRadius(ratio(i));      // a single bone without an end point has no ratio: 0 / 0
+            var size = new float[p.bones.Count]; for (int n = size.Length - 1; n >= 0; n--) { var b = p.bones[n]; if (b.childCount == 0) size[n] = Size(b.transform); if (b.parentIndex >= 0) size[b.parentIndex] = Mathf.Max(size[b.parentIndex], size[n]); }      // parents come before their children
+            for (int n = 0; n < size.Length; n++)
+            {
+                var b = p.bones[n]; int i = b.boneChainIndex; var at = b.transform.position; var from = b.parentIndex >= 0 && b.parentIndex < p.bones.Count ? p.bones[b.parentIndex] : b; l.Add(new Joint { from = from.transform.position, fromRadius = radius(from.boneChainIndex), at = at, radius = radius(i), ratio = ratio(i), size = size[n] });
+                if (b.childCount == 0 && p.endpointPosition != Vector3.zero) l.Add(new Joint { from = at, fromRadius = radius(i), at = b.transform.TransformPoint(p.endpointPosition), radius = radius(i + 1), ratio = ratio(i + 1), size = size[n] });
+            }
+            return l;
+        }
+        static float Size(Transform t) { for (; t; t = t.parent) { var l = t.lossyScale; float x = Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y), Mathf.Abs(l.z)); if (x > 1e-4f) return x; } return 1; }      // a bone scaled to nothing: the next one above it counts
+        static bool Usable(float x) { return x >= 0 && x < 1e6f; }      // false for "not a number" too
+        /// <summary>The radius of the old PhysBone at the place of its chain that is closest to this one.</summary>
+        static float At(List<Part> reach, Vector3 x)
+        {
+            float best = float.MaxValue, r = 0; foreach (var q in reach) { var d = q.b - q.a; float t = d.sqrMagnitude > 1e-10f ? Mathf.Clamp01(Vector3.Dot(x - q.a, d) / d.sqrMagnitude) : 1, far = (q.a + d * t - x).magnitude; if (far < best - 1e-5f) { best = far; r = Mathf.Lerp(q.ra, q.rb, t); } } return r;
+        }
+        /// <summary>Touch reaches as far as the PhysBone it replaces, at every joint of ours. Without one, or if its reach is nothing or not a number: 4 cm, and more on a wide breast.</summary>
+        void Fit(VRCPhysBone p, TouchSettings o)
+        {
+            var look = UnityEngine.Object.Instantiate(p); var mine = Joints(look); UnityEngine.Object.DestroyImmediate(look.gameObject); p.radius = TouchRadius(s.sizeMl) * scale / mine.Max(j => j.size); if (o == null) return;
+            var keys = mine.GroupBy(j => j.ratio).OrderBy(g => g.Key).Select(g => new Keyframe(g.Key, g.Max(j => At(o.reach, j.at) / j.size))).ToArray(); float most = keys.Select(q => q.value).DefaultIfEmpty(0).Max(); if (most <= 0 || !keys.All(q => Usable(q.value))) return;
+            p.radius = most; if (keys.All(q => q.value > 0.99f * most)) return;
+            for (int i = 0; i < keys.Length; i++) { keys[i].value /= most; if (i > 0) keys[i].inTangent = keys[i - 1].outTangent = (keys[i].value - keys[i - 1].value) / (keys[i].time - keys[i - 1].time); } p.radiusCurve = new AnimationCurve(keys);
         }
 
         /// <summary>
@@ -218,14 +254,14 @@ namespace NexRush.PlotPhysics
         {
             var g = new GameObject("Touch" + n); g.transform.SetParent(hidden, false); var p = g.AddComponent<VRCPhysBone>(); p.rootTransform = target;
             p.version = VRCPhysBoneBase.Version.Version_1_1; p.integrationType = VRCPhysBoneBase.IntegrationType.Advanced; p.pull = 0.3f; p.spring = 0.3f; p.stiffness = 0; p.gravity = 0; p.immobile = 1;
-            p.limitType = VRCPhysBoneBase.LimitType.Angle; p.maxAngleX = 40; var l = target.lossyScale; float size = Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y), Mathf.Abs(l.z)); p.radius = TouchRadius(s.sizeMl) * scale / size;
+            p.limitType = VRCPhysBoneBase.LimitType.Angle; p.maxAngleX = 40;
             p.multiChildType = VRCPhysBoneBase.MultiChildType.First;                                // turn the main bone itself, also when it carries several bones
             // Only the bone that leads to the tip gives the direction. Bones of clothes and jewellery ride along. Without such a bone, the tip itself is the end point.
             foreach (Transform t in target) if (t != onward && !added.Contains(t)) p.ignoreTransforms.Add(t);
             if (!onward) p.endpointPosition = target.InverseTransformPoint(tip);
             foreach (var other in k.keep) { var r = Skeleton.RootOf(other); if (r.IsChildOf(target) && !p.ignoreTransforms.Contains(r)) p.ignoreTransforms.Add(r); }
-            var o = old[n == "Left" ? 0 : 1]; if (o == null) return;   // keep how touching worked before: size, colliders, permissions, parameter
-            if (o.radius > 0) p.radius = o.radius / size; p.colliders = o.colliders; p.parameter = o.parameter; p.allowCollision = o.collide; p.allowGrabbing = o.grab; p.allowPosing = o.pose; p.collisionFilter = o.fCollide; p.grabFilter = o.fGrab; p.poseFilter = o.fPose; if (o.root == target) { p.multiChildType = o.children; p.ignoreTransforms = p.ignoreTransforms.Union(o.ignore).ToList(); }
+            var o = old[n == "Left" ? 0 : 1]; touches.Add(() => Fit(p, o)); if (o == null) return;   // keep how touching worked before: reach, colliders, permissions, parameter
+            p.colliders = o.colliders; p.parameter = o.parameter; p.allowCollision = o.collide; p.allowGrabbing = o.grab; p.allowPosing = o.pose; p.collisionFilter = o.fCollide; p.grabFilter = o.fGrab; p.poseFilter = o.fPose; if (o.root == target) { p.multiChildType = o.children; p.ignoreTransforms = p.ignoreTransforms.Union(o.ignore).ToList(); }
         }
 
         /// <summary>A point that hangs straight below the shoulder when the arm hangs (way 1), or stands above it (way -1). Only its forward swing is read.</summary>

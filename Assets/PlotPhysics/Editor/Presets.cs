@@ -32,7 +32,7 @@ namespace NexRush.PlotPhysics
     [Serializable] internal class BoneRule
     {
         [Serializable] public class PerSupport { public float none, bikini, bra, sports, max; }
-        public int version; public PerSupport a; public float smallest, ignore_c_below;
+        public int version; public PerSupport a; public float smallest, ignore_c_below, typical_c;       // typical_c: for avatars whose skin is cut away there
         public float Root(Support s, float c) { return Mathf.Clamp(1 - new[] { a.none, a.bikini, a.bra, a.sports, a.max }[(int)s] * c, smallest, 1); }
     }
 

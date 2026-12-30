@@ -13,7 +13,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The text that the test page copies.</summary>
         [Serializable] class Recipe { public int recipe; public float size_ml = -1, softness = -1, damping = -1, strength = -1, side_scale = -1, forward_scale = -1; public string support = ""; }
 
-        Skeleton found; PresetChoice preset; BuildError problem; string note; bool noteBad; float offered; bool tuning, stale = true;
+        Skeleton found; PresetChoice preset; BuildError problem; bool made; string note; bool noteBad; float offered; bool tuning, stale = true;
 
         // Reading the skin of a large avatar takes a moment, so it is done after a change and not on every repaint.
         void OnEnable() { EditorApplication.hierarchyChanged += Stale; Undo.undoRedoPerformed += Stale; }
@@ -74,14 +74,14 @@ namespace NexRush.PlotPhysics
                 EditorGUILayout.HelpBox(problem.Message, MessageType.Error);
                 if (problem.left && GUILayout.Button("Use \"" + problem.left.name + "\" and \"" + problem.right.name + "\"")) { Undo.RecordObject(s, "Pick bones"); s.leftBone = problem.left; s.rightBone = problem.right; EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); stale = true; }
             }
-            else EditorGUILayout.HelpBox("Ready. Upload as usual, or press Play to see it. Nothing in your scene is changed.", MessageType.Info);
+            else EditorGUILayout.HelpBox((made ? "This avatar has no chest bones of its own. They are made on the uploaded copy.\n" : "") + "Ready. Upload as usual, or press Play to see it. Nothing in your scene is changed.", MessageType.Info);
         }
 
         void Look(PlotPhysics s)
         {
-            found = null; preset = null; problem = null;
+            found = null; preset = null; problem = null; made = false;
             try { preset = Presets.Pick(s.sizeMl, s.support, s.softness, s.damping); } catch (BuildError e) { problem = e; }
-            try { found = Skeleton.Read(s); } catch (BuildError e) { problem = e; }
+            try { found = Skeleton.Read(s); } catch (BuildError e) { if (WeightBuilder.Makes(s, e)) made = true; else problem = e; }
             if (!s.adultConfirmed) { if (problem == null) problem = new BuildError(Builder.Adult, "adult_not_confirmed"); return; }
             if (problem != null) return;
             try

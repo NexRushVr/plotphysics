@@ -20,13 +20,15 @@ You can go back a step at any time. Nothing is changed before step 4.
 
 Open **Details** to see how many of your PhysBones will be replaced on the uploaded copy. The avatar in your scene keeps them.
 
+At **Skin weights** the window also says whether the skin follows the chest bones well. More about that [further down](#skin-weights).
+
 If something is wrong:
 
 | You see | Do this |
 | --- | --- |
 | No bones were found | Open the avatar in the Hierarchy and look below Hips, Spine and Chest for names like Breast, Boob or Bust. Drag the left and the right one into the two fields. If the window suggests a pair, press that button. |
 | The wrong bones | Drag the right ones into the two fields. **Go back to automatic** undoes it. |
-| The avatar has no such bones | PlotPhysics can't move its chest. |
+| The avatar has no such bones | They can be added on the uploaded copy: see [Skin weights](#skin-weights). |
 | You changed something on the avatar | Press **Look again**. |
 
 ## Step 2: Size
@@ -115,6 +117,36 @@ While one of these garments is on, its support counts instead, also if it is sof
 5. Save the scene with Ctrl+S and upload the way you always do. The window never uploads for you.
 
 **Changed your mind?** Go back, change it, and press **Update my avatar**. As long as the window says "Not on your avatar yet", your avatar has the old values. Or press **Take it off**: your avatar is then as it was before.
+
+## Skin weights
+
+Skin weights say how far the skin follows each bone. Step 1 checks those of the chest and tells you what it thinks. It only looks.
+
+- *Fine:* leave them as they are. New weights would not look better.
+- *Could be better:* finish the four steps first. Then click your avatar, press *Add Component* and choose *NexRush > PlotPhysics better weights*. Move the slider **New weights (%)** to 100 and compare **Before** and **After** in the Scene view. 0 takes you back.
+- *No breast weights:* the same component can make them. If the avatar has no chest bones at all, add the two components yourself: *NexRush > PlotPhysics*, where you tick **This character is an adult**, and *NexRush > PlotPhysics better weights*, where you tick **Add chest bones**. After that the window works as usual.
+- *Not checked:* if the window names *Read/Write*, turn it on in the import settings of the model, then press **Look again**.
+- *Body cut away under the clothes?* Many finished avatars have that. Then the chest weights can't be checked, and new weights have no effect: skin and clothes stay as they are. If each side has more than one bone, the tool can't read how they share the movement either. It then uses a safe guess and tells you in step 4. Does the chest move well? Then nothing has to be done.
+
+![Chart: what new weights would bring on 24 avatar bodies, in the simulation. On the 7 bodies where the check says "could be better" the motion gets 0.8 to 2.4 mm closer. On the 17 where it says "fine" it is between 0.2 mm worse and 0.4 mm closer.](docs/images/chart-weights.png)
+
+Your own meshes are never changed, only the copy that is uploaded. To touch up by hand, press **Paint in the Scene view**. Drag adds, Shift removes, Ctrl smooths, Ctrl+Z undoes.
+
+Prefer Blender? The [add-on](BLENDER.md) does the same there, and changes your file instead of the uploaded copy. Use one of the two, not both.
+
+<!-- numbers:addon -->
+Licence of the add-on: GNU General Public License, version 3 or later.
+<!-- /numbers -->
+
+Good to know:
+
+- So far one person has worn new weights in a headset, on one avatar.
+- In a sports bra the difference is small.
+- Clothes stay in step with the new body weights, no more. Clothes that never fitted, or that let skin through while you stand still, stay that way.
+- Armour is recognised by its weights: a piece that hangs on the chest bone alone is left as it is. A normal top weighted like that is taken for armour too, and then skin can show through. The list in the inspector says *stiff, stays as it is* next to it. There is no switch for that yet. Give such a top some weight on the chest bones in Blender first.
+- To decide it yourself for one garment, put it under **Clothes to leave alone**. Do that for half-stiff pieces such as a corset if you don't like how they move, and for all armour on an avatar without chest bones, where the tool can't recognise it.
+- The weights fit the body shape you upload. If you make the chest much smaller with a slider in the game, they fit a little less well.
+- For chests above 985 mL, the check and the new weights use the pattern of 985 mL.
 
 ## In VRChat
 

@@ -2,6 +2,33 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.2.0-beta.1
+
+This is 0.1.0-beta.3 plus skin weights: how far the skin follows the chest bones. Your settings stay. The motion stays the same too, except on bodies that are cut away under the clothes. Touch reaches less far on many avatars, see below.
+
+- **Weight check.** Step 1 says in one or two sentences whether your avatar's weights suit realistic motion, and why. It only looks.
+- **Better weights, optional.** If the check finds a problem, the new component *PlotPhysics better weights* makes smoother chest weights on the uploaded copy. Off until you move its slider. Your own meshes stay as they are, and 0 brings everything back. Clothes on the chest change along, so they stay in step with the body. Armour that hangs on the chest bone alone is left as it is.
+- **If your weights are fine, it says so and tells you to leave them.** Of 24 bodies, 17 were fine.
+- **Avatars without chest bones** can get one bone per side, on the uploaded copy only.
+- **Brush** in the Scene view to add, remove or smooth by hand, on both sides at once, with undo.
+- **Blender add-on,** a separate download, tested in Blender 4.5, 5.0 and 5.3, with the same check, the same weights, painting, and a button that puts the old weights back.
+- English and Japanese. So far one person has worn new weights in a headset, on one avatar.
+
+**Fixed: hands and arms moved the chest from too far away**
+- Many avatar makers draw a curve over the touch radius of their chest PhysBones. We took over the radius without the curve. On such an avatar a hand 25 cm away could already push the chest, and so could an arm or elbow, because touch also comes from colliders that the maker put on arms, elbows or the other breast. The chest could then point up, swerve, or rest in a slightly wrong place. All earlier versions do that.
+- Now the curve counts too, so touch reaches about as far as with the maker's own PhysBones. From the front it can react a few centimetres earlier than theirs, because ours goes right up to the skin. **Did your chest move when nothing touched it? Then please update and upload again.**
+
+**Fixed: false warnings about rank and constraints**
+- Step 4 could say that your Quest rank drops to Medium when it doesn't, and an Android or iOS upload could stop with a wrong "Constraint depth" message. The numbers are now the ones that the VRChat SDK window shows.
+
+**Fixed: bodies cut away under the clothes**
+- This is about avatars with two chest bones per side whose chest skin was deleted under the clothes, for example in Blender. The tool read the split between the two bones from the edge that was left. The chest could then move as one block, and touch could sit in the wrong place. All earlier versions do that.
+- Now it reads the skin that an outfit brings along. If there is none, it uses a safe guess and tells you in step 4.
+- **Is your avatar like that?** Then please update and upload it again. Bodies that are only hidden or shrunk under the clothes were always read correctly.
+
+**Corrected numbers for hops**
+- Our earlier notes said that hops reach 86% of the simulation or more. That counted movement in every direction, also a sideways swing that shouldn't be there. Up and down alone, a chest without a bra reaches only 47 to 59% between 860 and 1,200 mL. The motion itself is the same as in 0.1.0-beta.3. A better one for these sizes is in the works. See the known limits in the README.
+
 ## 0.1.0-beta.3
 
 A corrected version for sizes above 985 mL. **Is your size above 985 mL? Then please update and upload your avatar again.** Do the same if you set 985 mL and linked clothes. For everyone else the motion is the same as before. Settings stay, and you don't need to measure again.

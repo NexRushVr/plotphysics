@@ -45,8 +45,8 @@ namespace NexRush.PlotPhysics
     {
         static Cleanup()
         {
-            EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredEditMode) { TempFolder.DeleteAll(); BuildLog.PlayEnded(); } };
-            EditorApplication.delayCall += () => { if (!EditorApplication.isPlayingOrWillChangePlaymode) TempFolder.DeleteAll(); };
+            EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredEditMode) { TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); BuildLog.PlayEnded(); } };
+            EditorApplication.delayCall += () => { if (EditorApplication.isPlayingOrWillChangePlaymode) return; TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); };
         }
     }
 
@@ -65,24 +65,25 @@ namespace NexRush.PlotPhysics
                 Build(avatar, all[0]); BuildLog.Line("Result", "done in " + clock.ElapsedMilliseconds + " ms. Other build tools work on this copy after this step."); return true;
             }
             catch (BuildError e) { BuildLog.Error(e.code, e.Message); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + e.Message + " " + BuildLog.Hint, avatar); Tell(avatar, Problems.From(e)); }
-            catch (Problem p) { BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " " + BuildLog.Hint, avatar); Tell(avatar, p); }
+            catch (Problem p) { Failed(avatar, p); }
             catch (Exception e) { BuildLog.Error("internal_error", e.ToString()); Debug.LogException(e, avatar); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": something went wrong while building (" + e.GetType().Name + "). " + BuildLog.Hint, avatar); Tell(avatar, Problem.With("internal_error", e.GetType().Name + ": " + e.Message)); }
             return false;
         }
+        internal static void Failed(GameObject avatar, Problem p) { BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " " + BuildLog.Hint, avatar); Tell(avatar, p); }
         /// <summary>At the very end of an upload: false when another tool moves the same skin.</summary>
         public static bool TryLook(GameObject avatar)
         {
             string why; try { why = LastLook.Trouble(avatar); } catch (Exception e) { BuildLog.Line("Last look", "failed, " + e.GetType().Name + ": " + e.Message); return true; } finally { LastLook.Forget(avatar); }   // a check that fails is no reason to stop somebody's upload
-            if (why == null) return true; var p = new Problem("other_breast_physics"); BuildLog.Line("Last look", why); BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " (" + why + ") " + BuildLog.Hint, avatar); Tell(avatar, p); if (!Application.isPlaying) TempFolder.DeleteAll(); return false;
+            if (why == null) return true; var p = new Problem("other_breast_physics"); BuildLog.Line("Last look", why); BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " (" + why + ") " + BuildLog.Hint, avatar); Tell(avatar, p); if (!Application.isPlaying) { TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); } return false;
         }
         static void Tell(GameObject avatar, Problem why) { try { Stopped(avatar, why); } catch (Exception e) { Debug.LogException(e); } }
 
-        /// <summary>All reasons not to build, in the order a user should fix them. Reads only.</summary>
+        /// <summary>All reasons not to build, in the order a user should fix them. Reads only. Null if chest bones, or skin on them, are only made during the upload.</summary>
         public static Skeleton Check(PlotPhysics s)
         {
             if (!s.adultConfirmed) throw new BuildError(Adult, "adult_not_confirmed");
             if (!(s.sizeMl > 0) || !(s.strength >= 0) || !(s.sideScale >= 0) || !(s.forwardScale >= 0) || !(s.softness > 0) || !(s.damping > 0)) throw new BuildError("Size, softness and damping must be above zero, and the strengths cannot be negative.", "value_out_of_range");
-            CheckSdk(); var k = Skeleton.Read(s); k.NeedSkin(); Clothes.Check(s); return k;
+            CheckSdk(); Skeleton k = null; try { k = Skeleton.Read(s); k.NeedSkin(); } catch (BuildError e) { if (!WeightBuilder.Makes(s, e)) throw; k = null; } Clothes.Check(s); return k;
         }
         /// <summary>With SDKs before 3.9.0 everything builds, but the chest does not move. The .unitypackage and the plain folder can end up in such a project.</summary>
         public static void CheckSdk() { if (sdk == null) { var p = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(x => x.name == "com.vrchat.avatars"); sdk = p != null ? p.version : ""; } if (TooOld(sdk)) throw new BuildError("The VRChat SDK in this project (" + sdk + ") is too old: the chest would not move. Update it in VCC or ALCOM to 3.9.0 or newer. If you use VRCFury, update that too.", "sdk_too_old", sdk); }
@@ -93,7 +94,7 @@ namespace NexRush.PlotPhysics
 
         static void Build(GameObject avatar, PlotPhysics s)
         {
-            var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); var k = BuildLog.Step("find the bones", () => Check(s)); BuildLog.Found(s, k);
+            var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); BuildLog.Line("Better weights", WeightBuilder.Said(avatar)); var k = BuildLog.Step("find the bones", () => Check(s) ?? Skeleton.Read(s)); BuildLog.Found(s, k);
             var choice = BuildLog.Step("pick the motion", () => Presets.Pick(s.sizeMl, s.support, s.softness, s.damping)); BuildLog.Line("Motion", choice.text);
             foreach (var p in Api.SizeNotes(s, choice).Concat(Api.AvatarNotes(s, k, d, t => Names.Path(t, avatar.transform)))) BuildLog.Say(p);
             string full = s.slider ? Expressions.Full(s, d) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");

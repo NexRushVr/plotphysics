@@ -54,7 +54,7 @@ namespace NexRush.PlotPhysics
                     case "plan": Prepare(a, d, r); break;
                     case "apply": Prepare(a, d, r); if (a.Ok && keep && (Changes(a).Length > 0 || scene.isDirty)) Guard(a, missing, r); if (a.Ok) Write(a, d, r); break;
                     case "verify": Check(a, d, r); break;
-                    case "remove": if (keep && (d.GetComponentInChildren<PlotPhysics>(true) || scene.isDirty)) Guard(a, missing, r); Clear(a, d); break;
+                    case "remove": if (keep && (d.GetComponentInChildren<PlotPhysics>(true) || d.GetComponentInChildren<BetterWeights>(true) || scene.isDirty)) Guard(a, missing, r); Clear(a, d); break;
                     default: throw Problem.With("wrong_use", "unknown command \"" + command + "\".");
                 }
                 if (a.Ok && (command == "apply" || command == "remove")) Save(a, scene, keep);
@@ -94,9 +94,14 @@ namespace NexRush.PlotPhysics
             using (var t = new Trial(d.gameObject))
             {
                 if (r.hasOptions || !c) Picks(t, r);
+                var w = d.GetComponent<BetterWeights>(); a.body.Add("better_weights", w ? new JsonObject { { "amount", Math.Round((double)w.amount, 2) }, { "clothes", w.clothes }, { "add_chest_bones", w.addBones }, { "painted", w.paint && w.paint.Any } } : null);
+                a.weights = Weigh(t); a.body.Add("weights", a.weights != null ? WeightCheck.Json(a.weights) : null); t.MakeBones(r.adult);
                 a.body.Add("chest", null); a.body["chest"] = Chest(t); a.body.Add("clothes_on_chest", ApiClothes.OnChest(t));
             }
         }
+
+        /// <summary>The check of the skin weights. Null when the bones have a problem, which is reported with the bones. The check is an extra, so nothing that goes wrong in it may keep the avatar from being set up.</summary>
+        static WeightCheck.Result Weigh(Trial t) { try { return WeightCheck.Run(t.component); } catch (BuildError) { return null; } catch (Exception e) { Debug.LogWarning("[" + ToolInfo.Name + "] The skin weights could not be checked (" + e.GetType().Name + "). Everything else works."); return null; } }
 
         /// <summary>Bones and height from the input, for the commands that only look.</summary>
         internal static void Picks(Trial t, Request r) { foreach (var s in Setting.All.Where(x => x.key.EndsWith("_bone") || x.key == "body_height_m")) s.set(t.component, r.values[s.key]); }
@@ -104,7 +109,7 @@ namespace NexRush.PlotPhysics
         static void Size(Answer a, VRCAvatarDescriptor d, Request r)
         {
             var c = Installed(a, d); if (!a.Ok) return; if (!r.adult) throw new Problem("adult_not_confirmed"); a.body.Add("measured", null);
-            using (var t = new Trial(d.gameObject)) { if (r.hasOptions || !c) Picks(t, r); Chest(t); a.body["measured"] = ApiMeasure.Run(a, t); }
+            using (var t = new Trial(d.gameObject)) { if (r.hasOptions || !c) Picks(t, r); t.MakeBones(true); Chest(t); a.body["measured"] = ApiMeasure.Run(a, t); }
         }
 
         static JsonObject State(PlotPhysics c) { var o = new JsonObject { { "adult_confirmed", c.adultConfirmed } }; var s = Request.Settings(x => x.get(c)); o.Add("recipe", s["recipe"]); o.Add("options", s["options"]); o.Add("extra_bones", c.extraBones.Count); return o; }
@@ -140,7 +145,7 @@ namespace NexRush.PlotPhysics
                 bool usable = true; foreach (var s in Setting.All) if (r.values[s.key] != null) try { s.set(t.component, r.values[s.key]); } catch (Problem p) { a.problems.Add(p); usable = false; }
                 foreach (var s in Setting.All) { object now = c ? s.get(c) : null, then = Wanted(s, t, r); if (!Setting.Same(now, then)) changes.Add(Change(s.key, now, then)); if (s.group == "options") ((JsonObject)settings["options"])[s.key] = then; }
                 a.body.Add("changes", changes.ToArray()); if (c && c.extraBones.Count > 0) a.problems.Add(new Problem("extra_bones_kept")); if (c && r.values["clothes"] == null && ApiClothes.Read(c).Length > 0) a.problems.Add(new Problem("clothes_kept", c.clothes.Where(x => x != null && x.item).Select(x => x.item.name).ToArray()));
-                if (usable) Expect(a, d, t, changes.Count == 0);
+                if (usable) { t.MakeBones(r.adult); Expect(a, d, t, changes.Count == 0); }
             }
         }
         static JsonObject[] Changes(Answer a) { return (JsonObject[])a.body["changes"]; }
@@ -190,7 +195,7 @@ namespace NexRush.PlotPhysics
         internal static List<Problem> AvatarNotes(PlotPhysics c, Skeleton k, VRCAvatarDescriptor d, Func<Transform, string> path)
         {
             var l = new List<Problem>(); if (k.Rivals != null) l.Add(new Problem("other_constraints", k.rivals.Select(x => x.name).Distinct().ToArray())); if (c.armSwing && !k.Arms) l.Add(new Problem(k.NoArmsCode)); if (c.touch && k.ShortTouch != null) l.Add(new Problem("touch_bone_short", path(k.TouchBone(0)), path(k.TouchBone(1))));
-            if (k.stay.Count > 0) l.Add(new Problem("outfit_physbones_stay", k.stay.Select(p => path(p.transform)).ToArray())); if (k.unreadable.Count > 0) l.Add(new Problem("mesh_not_readable", k.unreadable.Distinct().ToArray())); if (k.turned > 5) l.Add(Problem.With("avatar_posed", Mathf.RoundToInt(k.turned).ToString()));
+            if (k.stay.Count > 0) l.Add(new Problem("outfit_physbones_stay", k.stay.Select(p => path(p.transform)).ToArray())); if (k.unreadable.Count > 0) l.Add(new Problem("mesh_not_readable", k.unreadable.Distinct().ToArray())); if (k.splitGuessed) l.Add(new Problem("split_guessed")); if (k.turned > 5) l.Add(Problem.With("avatar_posed", Mathf.RoundToInt(k.turned).ToString()));
             var gone = Expressions.Replaces(c, d); if (gone.Length > 0) l.Add(new Problem("vrchat_defaults_replaced", gone));
             var over = Expressions.OverLimit(d); if (over != null) l.Add(over); if (c.slider && Expressions.CanCompress && Expressions.Full(c, d) != null) l.Add(NoRoom("parameters_compressed", c, d)); return l;
         }
@@ -213,12 +218,12 @@ namespace NexRush.PlotPhysics
                     var diff = new List<JsonObject>(); foreach (var s in Setting.All) if ((s.group == "recipe" ? r.hasRecipe : r.hasOptions) && r.values[s.key] != null) { s.set(t.component, r.values[s.key]); object now = s.get(c), asked = Wanted(s, t, r); if (!Setting.Same(now, asked)) diff.Add(new JsonObject { { "setting", s.key }, { "avatar_has", now }, { "you_asked_about", asked } }); }
                     if (diff.Count > 0) { var p = new Problem("settings_differ", diff.Select(x => (string)x["setting"]).ToArray()); p.more.Add("differences", diff.ToArray()); a.problems.Add(p); }
                 }
-            using (var t = new Trial(d.gameObject)) { var own = new Answer("verify"); if (!adult) own.problems.Add(new Problem("adult_not_confirmed")); Expect(own, d, t, true); foreach (string k in own.body.Keys) a.body.Add(k, own.body[k]); a.problems.AddRange(own.problems.Where(p => p.code != "adult_not_confirmed")); if (!own.Ok) return; }
+            using (var t = new Trial(d.gameObject)) { var own = new Answer("verify"); if (!adult) own.problems.Add(new Problem("adult_not_confirmed")); t.MakeBones(adult); Expect(own, d, t, true); foreach (string k in own.body.Keys) a.body.Add(k, own.body[k]); a.problems.AddRange(own.problems.Where(p => p.code != "adult_not_confirmed")); if (!own.Ok) return; }
             // the real thing: our own part of a VRChat build on a copy, with its files, which are deleted again
             using (var t = new Trial(d.gameObject))
             {
                 var log = new Listener(); var was = Debug.unityLogger.logHandler; bool ok; string bad = null;
-                try { Debug.unityLogger.logHandler = log; ok = Builder.TryBuild(t.copy); if (ok) bad = Flaw(t.copy, c.slider, Clothes.Used(c).Count); } finally { Debug.unityLogger.logHandler = was; TempFolder.DeleteAll(); }
+                try { Debug.unityLogger.logHandler = log; ok = WeightBuilder.TryBuild(t.copy) && Builder.TryBuild(t.copy); if (ok) bad = Flaw(t.copy, c.slider, Clothes.Used(c).Count); } finally { Debug.unityLogger.logHandler = was; TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); }
                 a.body.Add("trial_build_ok", ok && bad == null); if (!ok) { a.problems.Add(Problem.With("build_failed", string.Join(" ", log.errors))); } else if (bad != null) a.problems.Add(Problem.With("build_failed", bad)); if (a.Ok && BuildLog.OtherTools) a.problems.Add(new Problem("later_tools_not_checked"));
             }
         }
@@ -226,7 +231,7 @@ namespace NexRush.PlotPhysics
         /// <summary>Looks at a finished copy. Null when everything points somewhere and the menu is there.</summary>
         static string Flaw(GameObject copy, bool dial, int garments)
         {
-            if (copy.GetComponentInChildren<PlotPhysics>(true)) return "The component is still on the copy.";
+            if (copy.GetComponentInChildren<PlotPhysics>(true) || copy.GetComponentInChildren<BetterWeights>(true)) return "The component is still on the copy.";
             var rig = copy.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == RigBuilder.Hidden); if (!rig) return "The copy has no rig.";
             foreach (var x in rig.GetComponentsInChildren<VRCConstraintBase>(true)) { if (!x.IsActive || !x.gameObject.activeInHierarchy) return "The constraint \"" + x.name + "\" is switched off."; for (int i = 0; i < x.Sources.Count; i++) if (!x.Sources[i].SourceTransform) return "The constraint \"" + x.name + "\" has an empty source."; }
             var d = copy.GetComponent<VRCAvatarDescriptor>(); if (dial && !(d.expressionParameters && d.expressionParameters.parameters.Any(p => p.name.StartsWith(ToolInfo.Id + "/")))) return "The in-game dial is missing.";
@@ -245,7 +250,7 @@ namespace NexRush.PlotPhysics
 
         static void Clear(Answer a, VRCAvatarDescriptor d)
         {
-            foreach (var c in d.GetComponentsInChildren<PlotPhysics>(true))
+            foreach (var c in d.GetComponentsInChildren<PlotPhysics>(true).Cast<Component>().Concat(d.GetComponentsInChildren<BetterWeights>(true)))      // better weights do nothing on their own; the file with the brush strokes stays in the project
             {
                 if (PrefabUtility.IsPartOfPrefabInstance(c) && !PrefabUtility.IsAddedComponentOverride(c)) a.problems.Add(new Problem("component_in_prefab", PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(c)));
                 Undo.DestroyObjectImmediate(c); a.changed = true;
@@ -263,7 +268,7 @@ namespace NexRush.PlotPhysics
     /// <summary>One answer, before it becomes text.</summary>
     internal class Answer
     {
-        public readonly string command; public bool changed, saved; public readonly List<Problem> problems = new List<Problem>(); public readonly JsonObject body = new JsonObject();
+        public readonly string command; public bool changed, saved; public WeightCheck.Result weights; public readonly List<Problem> problems = new List<Problem>(); public readonly JsonObject body = new JsonObject();
         public Answer(string command) { this.command = command; }
         public bool Ok { get { return problems.All(p => !p.Stops); } }
         public int Exit { get { return problems.Count == 0 ? 0 : problems.Max(p => p.Exit); } }
@@ -291,17 +296,24 @@ namespace NexRush.PlotPhysics
             catch { Dispose(); throw; }
         }
         public string Path(Transform t) { return Names.Path(t, copy.transform); }
-        public void Dispose() { if (copy) UnityEngine.Object.DestroyImmediate(copy); if (holder) UnityEngine.Object.DestroyImmediate(holder); EditorSceneManager.ClosePreviewScene(stage); }
+        readonly List<Mesh> made = new List<Mesh>();
+        /// <summary>If chest bones, or skin on them, are only made during the upload, they are made on this copy too, so that everything after it finds them. Without the adult box nothing is made.</summary>
+        public void MakeBones(bool adult)
+        {
+            adult |= component.adultConfirmed; var b = copy.GetComponent<BetterWeights>(); if (!adult || !b || !b.Active) return; try { Skeleton.Read(component).NeedSkin(); return; } catch (BuildError e) { if (!WeightBuilder.Makes(component, e)) return; }
+            component.adultConfirmed = true; WeightBuilder.Change(component, WeightBuilder.Read(component, b), made.Add);
+        }
+        public void Dispose() { foreach (var m in made) UnityEngine.Object.DestroyImmediate(m); if (copy) UnityEngine.Object.DestroyImmediate(copy); if (holder) UnityEngine.Object.DestroyImmediate(holder); EditorSceneManager.ClosePreviewScene(stage); }
     }
 
     /// <summary>What an avatar costs, counted on the avatar itself. Other tools that change it during an upload are not included.</summary>
     internal class Cost
     {
         public readonly int constraints, physbones, contacts, bits; readonly string pc, android; int[] mobile;
-        public Cost(GameObject g, int bits) { constraints = g.GetComponentsInChildren<VRCConstraintBase>(true).Length; physbones = g.GetComponentsInChildren<VRCPhysBone>(true).Length; contacts = g.GetComponentsInChildren<ContactBase>(true).Length; this.bits = bits; pc = Rank(g, false); android = Rank(g, true); if (mobile == null) mobile = new[] { physbones, 0, 0, 0, contacts, constraints, 0 }; }
+        public Cost(GameObject g, int bits) { constraints = g.GetComponentsInChildren<VRCConstraintBase>(true).Length; physbones = g.GetComponentsInChildren<VRCPhysBone>(true).Length; contacts = g.GetComponentsInChildren<ContactBase>(true).Length; this.bits = bits; pc = Rank(g, false); android = Rank(g, true); if (mobile == null) mobile = new[] { physbones, 0, 0, 0, contacts, constraints, 0 }; else { physbones = mobile[0]; contacts = mobile[4]; constraints = mobile[5]; } }
         string Rank(GameObject g, bool android)
         {
-            try { var s = new AvatarPerformanceStats(android); AvatarPerformance.CalculatePerformanceStats(g.name, g, s, android); if (android) { var p = s.physBone.GetValueOrDefault(); mobile = new[] { p.componentCount, p.transformCount, p.colliderCount, p.collisionCheckCount, s.contactCount.GetValueOrDefault(), s.constraintsCount.GetValueOrDefault(), s.constraintDepth.GetValueOrDefault() }; } return s.GetPerformanceRatingForCategory(AvatarPerformanceCategory.Overall).ToString(); }
+            try { var s = new AvatarPerformanceStats(android); AvatarPerformance.CalculatePerformanceStats(g.name, g, s, android); if (android) { var p = s.physBone.GetValueOrDefault(); mobile = new[] { p.componentCount, p.transformCount, p.colliderCount, p.collisionCheckCount, s.contactCount.GetValueOrDefault(), s.constraintsCount.GetValueOrDefault(), SetupRank.Depth(g) }; } return SetupRank.Rate(g, s, android).Values.Max().ToString(); }
             catch (Exception) { return "unknown"; }                                              // some SDK versions need their own window open first
         }
         // creators.vrchat.com, "Performance Ranks", Mobile Avatar Component Limits (December 2026)

@@ -1,7 +1,8 @@
 {
  "version": 1,
- "note": "Root bone share = 1 - a * c, where c is the part of the skin weight at the tip that belongs to the main bone and the bones below it.",
+ "note": "Root bone share = 1 - a * c, where c is the part of the skin weight at the tip that belongs to the main bone and the bones below it. typical_c: a usual c where two bones share the tip, for avatars whose skin is cut away there.",
  "a": {"none": 0.7, "bikini": 0.6, "bra": 0.6, "sports": 0.35, "max": 0.35},
  "smallest": 0.3,
- "ignore_c_below": 0.1
+ "ignore_c_below": 0.1,
+ "typical_c": 0.85
 }

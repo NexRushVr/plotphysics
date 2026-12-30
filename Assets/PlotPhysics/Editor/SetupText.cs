@@ -54,6 +54,12 @@ namespace NexRush.PlotPhysics
             { "physbone_tip", new[] { "A PhysBone is the part of VRChat that makes hair, ears or a chest swing. Two of them on one bone would fight.", "PhysBone は、髪や耳や胸を揺らす VRChat の部品です。1 つのボーンに 2 つあると、動きがぶつかります。" } },
 
             { "look_again", new[] { "Look again", "もう一度調べる" } },
+            { "weights", new[] { "Skin weights", "スキンウェイト" } },
+            { "weights_fine", new[] { "Leave them as they are.", "そのままにしてください。" } },
+            { "weights_help", new[] { "To change that, finish the four steps first. Then add the component NexRush > {0} better weights to the avatar.", "改善するには、まず 4 つのステップを終えてください。そのあと、アバターに NexRush > {0} better weights コンポーネントを追加します。" } },
+            { "weights_bones", new[] { "Chest bones can be added on the uploaded copy. Add two components to the avatar: NexRush > {0}, where you confirm that the character is an adult, and NexRush > {0} better weights, where you tick \"Add chest bones\". Then come back here.", "アップロード用のコピーに胸のボーンを追加できます。アバターに 2 つのコンポーネントを追加してください。NexRush > {0} で成人のキャラクターであることを確認し、NexRush > {0} better weights で「胸のボーンを追加」にチェックを入れます。そのあと、ここに戻ってください。" } },
+            { "weights_on", new[] { "Better weights are switched on for this avatar ({0}%).", "このアバターでは新しいウェイトがオンです ({0}%)。" } },
+            { "weights_made", new[] { "This avatar has no chest bones of its own. They are made on the uploaded copy.", "このアバター自体には胸のボーンがありません。アップロード用のコピーに作られます。" } },
             { "looks_good", new[] { "Both chest bones were found. Press Next. You can watch them move in step 4.", "左右の胸のボーンが見つかりました。「次へ」を押してください。動きはステップ 4 で見られます。" } },
             { "looks_good_tick", new[] { "Both chest bones were found. If this character is an adult, tick the box above and press Next. You can watch the bones move in step 4.", "左右の胸のボーンが見つかりました。成人のキャラクターなら、上のチェックを入れて「次へ」を押してください。動きはステップ 4 で見られます。" } },
             { "wrong", new[] { "Does something look wrong?", "何か違いますか?" } },
@@ -152,7 +158,7 @@ namespace NexRush.PlotPhysics
 
             // what to do about a problem, in the words of the window. Codes that are not here use the sentence from ApiProblems.cs.
             { "fix_adult_not_confirmed", new[] { "If the character is an adult, tick the box in step 1. If not, this tool must not be used.", "成人のキャラクターなら、ステップ 1 のチェックを入れてください。そうでない場合、このツールは使えません。" } },
-            { "fix_bones_not_found", new[] { "Drag the left and the right bone from the Hierarchy window into the two fields in step 1. If a button here suggests the right pair, press it. If the avatar is posed, put it back in its normal pose first. If the avatar has no such bones, this tool cannot move its chest.", "Hierarchy ウィンドウから、左と右のボーンをステップ 1 の 2 つの欄にドラッグしてください。候補のボタンが正しければ、それを押してください。胸のボーンがないアバターは動かせません。" } },
+            { "fix_bones_not_found", new[] { "Drag the left and the right bone from the Hierarchy window into the two fields in step 1. If a button here suggests the right pair, press it. If the avatar is posed, put it back in its normal pose first. If the avatar has no such bones, see \"Skin weights\" below.", "Hierarchy ウィンドウから、左と右のボーンをステップ 1 の 2 つの欄にドラッグしてください。候補のボタンが正しければ、それを押してください。胸のボーンがないアバターの場合は、下の「スキンウェイト」をご覧ください。" } },
             { "fix_bones_ambiguous", new[] { "Drag the right one for each side into the two fields in step 1. The main bone is usually the one with the simplest name.", "左右それぞれ、正しいボーンをステップ 1 の欄にドラッグしてください。" } },
             { "fix_bones_uneven", new[] { "Drag the main bone of each side into the two fields in step 1.", "左右それぞれのメインのボーンを、ステップ 1 の欄にドラッグしてください。" } },
             { "fix_bone_not_on_chest", new[] { "Drag the left and the right breast bone into the two fields in step 1. They sit below the neck, in front of the chest bone. If the avatar has no such bones, this tool cannot move its chest.", "左と右の胸のボーンを、ステップ 1 の 2 つの欄にドラッグしてください。首より下で、胸 (Chest) のボーンより前にあります。胸のボーンがないアバターは動かせません。" } },

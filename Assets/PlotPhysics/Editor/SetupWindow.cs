@@ -141,7 +141,7 @@ namespace NexRush.PlotPhysics
             }
         }
         /// <summary>The step where a problem can be solved (0 to 3), or "other".</summary>
-        internal static int StepOf(string code, int other) { return code == "adult_not_confirmed" || code.StartsWith("bone") || code == "same_bone" ? 0 : code.StartsWith("height_") ? 1 : code == "parameters_full" || code == "fx_not_supported" ? 2 : other; }
+        internal static int StepOf(string code, int other) { return code == "adult_not_confirmed" || code.StartsWith("weights_") || code.StartsWith("bone") || code == "same_bone" ? 0 : code.StartsWith("height_") ? 1 : code == "parameters_full" || code == "fx_not_supported" ? 2 : other; }
         /// <summary>Notes about the whole scene or avatar. They matter when it is saved and uploaded, so step 4 shows them.</summary>
         static bool ForLater(Problem p) { return p.code == "scene_parts_missing" || p.code == "synced_bits_over_limit"; }
         static string Last(string path) { return path.Substring(path.LastIndexOf('/') + 1); }
@@ -151,13 +151,19 @@ namespace NexRush.PlotPhysics
         {
             Text(page, T("check_what")); var yes = new Toggle { text = T("adult"), value = adult, name = "adult" }; page.Add(yes); Text(page, T("adult_why"), "pp-small");
             Text(page, T("found"), "pp-group"); var a = Ask("inspect"); var chest = a.body["chest"] as JsonObject; HelpBox good = null; Look(a); if (chest != null) page.Add(good = new HelpBox(T(adult ? "looks_good" : "looks_good_tick"), HelpBoxMessageType.Info) { name = "looks_good" });
-            yes.RegisterValueChangedCallback(e => { adult = e.newValue; NotYet(); if (good != null) good.text = T(adult ? "looks_good" : "looks_good_tick"); }); Tell(page, a.problems.Where(p => !ForLater(p))); Bone("left_bone", chest); Bone("right_bone", chest);
+            yes.RegisterValueChangedCallback(e => { adult = e.newValue; NotYet(); if (chest == null) { Draw(); return; } if (good != null) good.text = T(adult ? "looks_good" : "looks_good_tick"); }); Tell(page, a.problems.Where(p => !ForLater(p))); Bone("left_bone", chest); Bone("right_bone", chest);
             if (chest != null)
             {
                 var old = (string[])chest["physbones_replaced"]; var f = new Foldout { text = T("details"), value = false, name = "details" }; page.Add(f); Text(f, T("bones") + ": " + T("layout_" + chest["layout"])); Text(f, T("bones_tip"), "pp-small"); Text(f, old.Length > 0 ? T("replaced", old.Length) : T("replaced_none")); Text(f, T("physbone_tip"), "pp-small");
                 foreach (var path in old) { string q = path; f.Add(Styled(new Button(() => { var t = Names.Bone(q, avatar.transform); EditorGUIUtility.PingObject(t); Selection.activeTransform = t; }) { text = Last(path), tooltip = path }, "pp-link")); }
             }
-            Wrong("wrong_check"); Press(page, T("look_again"), Draw);
+            Weights(a); Wrong("wrong_check"); Press(page, T("look_again"), Draw);
+        }
+        /// <summary>What the check of the skin weights says, and what can be done about it. It only informs: better weights are a component of their own.</summary>
+        void Weights(Answer a)
+        {
+            var w = a.weights; var on = a.body.Has("better_weights") ? a.body["better_weights"] as JsonObject : null; if (w == null && on == null) return; Text(page, w != null ? w.Title(japanese) : T("weights"), "pp-group").name = "weights_title"; if (w != null) Text(page, WeightCheck.Text(w, japanese).Substring(w.Title(japanese).Length + 1).Trim()).name = "weights";
+            double amount = on != null ? Convert.ToDouble(on["amount"]) : 0; bool none = w != null && w.reason == "no_bones"; string more = none && on != null && (bool)on["add_chest_bones"] ? T(a.body["chest"] != null ? "weights_made" : "weights_bones", ToolInfo.Name) : amount > 0 ? T("weights_on", N(amount * 100)) : w == null || w.verdict == WeightCheck.Unknown ? "" : w.verdict == WeightCheck.Fine ? T("weights_fine") : T(none ? "weights_bones" : "weights_help", ToolInfo.Name); if (more != "") Text(page, more).name = "weights_more";
         }
         /// <summary>Remembers which body height is used and where it came from.</summary>
         void Look(Answer a) { var chest = a.body["chest"] as JsonObject; heightBad = a.problems.FirstOrDefault(p => p.code == "height_unknown"); height = chest != null ? Convert.ToSingle(chest["body_height_m"]) : 0; if (chest != null) heightFrom = (string)chest["body_height_from"]; }

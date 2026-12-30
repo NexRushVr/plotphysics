@@ -10,7 +10,7 @@ It adds one component to your avatar and changes nothing else. Don't like it? De
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
-> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The first version was worn in VRChat with a headset by the author, on one avatar. The new motion of this version was checked in Unity only. Your avatar needs breast bones; check in step 1 that the right ones were found. See the [known limits](#known-limits).
+> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version and the new skin weights in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
 
 ## Install
 
@@ -58,6 +58,12 @@ A loose, thin top gives no real support: under 1% less bounce when running. A ti
 **Max support (estimate)** is for very tight compression tops: about 19% less movement than a sports bra. It comes from our own cloth simulation at three sizes, not from a measurement.
 
 **Clothes you switch in the game:** in step 3, under **More options**, press **Look for clothes on the chest** and check the support of each garment. While one is worn, the chest moves with that support. The firmest one wins. This costs no synced bits, but one contact per garment and one for each support they add. It works with every menu tool that switches the garment's object on and off. A garment that is hidden in another way, for example by its material, isn't noticed.
+
+### Skin weights
+
+Step 1 also checks how far the skin follows the chest bones, and says whether that suits realistic motion. Fine? Then leave your weights as they are. If not, the component **PlotPhysics better weights** can smooth them on the uploaded copy. It can also add chest bones to an avatar that has none. [How it works](GUIDE.md#skin-weights)
+
+Prefer Blender? An [add-on](BLENDER.md) does the same there.
 
 ### In VRChat
 
@@ -124,24 +130,26 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 - **Avatars that already have another breast physics add-on:** use only one of them. Such an add-on may do its work only during the upload. PlotPhysics checks for that at the end of the upload and stops it. The window, the preview and **Test the upload** can't see it.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 3,000 mL per side. We found no measurements of people above about 1,030 mL. The match is weakest up to 200 mL, in sports bras from 534 mL up, and in loose tops from about 860 mL up. NatuPy calls its own sports bra results not reliable yet.
-- **Single hops** reach about 86% of the simulation's movement in a loose top and 90 to 101% in the rest, on average over the nine sizes up to 985 mL. In a loose top from 635 mL up it is 80 to 84%. Above 985 mL, where we made the targets ourselves, it is 86 to 100%.
+- **Single hops:** up and down, the chest moves 87 to 104% as far as in the simulation, on average over the nine sizes up to 985 mL. Without a bra it is much too little between 860 and 1,200 mL (47 to 59%), and up to 23% too much between 1,360 and 2,400 mL. In a bikini the lowest is 60%, at 985 mL or below. Above 985 mL we made the targets ourselves. We are working on it.
 - Up to 985 mL, some dances move more than the simulation, by about 15 to 30%. Too much? Turn the dial down.
 - **Above 985 mL,** a lively test dance reaches 70 to 114% of our targets in a loose top, least at 3,000 mL, and 88 to 123% with more support.
+- **Without a bra, big chests also swing in and out during a hop,** in step with going up and down. Between 860 and 1,200 mL that is 50 to 90 mm, up to as much as the up and down movement itself, and about 35 mm at 1,360 mL. In the simulation the two don't go together. We are working on it.
 - **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 1 cm as long as the avatar moves at a steady jog.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
 - After a teleport of 5 m the chest can swing out by up to 75 mm, 138 mm at the softest setting, for up to 1.6 seconds. With linked clothes at 985 mL it can be 104 mm. Above 985 mL it can be 140 and 187 mm, for up to 1.7 seconds.
+- **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't. A few of the old chest PhysBones can stay on the avatar without moving anything; they still count for the rank and for the Android and iOS limit.
 - Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
 - Does your avatar's own animator have a broken link? Unity then repeats its red line for our copy: "Broken text PPtr in file(Assets/_PlotPhysicsTemp/…". It does no harm.
 
-**Later:** better skin weights for the chest, in Unity and in Blender.
+**Later:** help with clothes that let skin poke through.
 
 ## What happens to the PhysBones you have
 
 Two sets of physics on one chest would fight. So on the copy that is uploaded:
 
-- PhysBones on the breast bones are **replaced**, also the ones an outfit brings along. Their touch settings are kept.
+- PhysBones on the breast bones are **replaced**, also the ones an outfit brings along. How far away they react to touch, their colliders and who may touch them are kept.
 - PhysBones that start at the chest bone or higher up the skeleton are told to **skip** the breasts.
 - Ribbons and jewellery that hang below stay **as they are**.
 
@@ -197,3 +205,7 @@ We used these studies to compare NatuPy's movement with real people. The web pag
 ### Licence
 
 PlotPhysics is free under the [MIT License](LICENSE), Copyright (c) 2026 NexRush. The licences of the work it contains are in [NOTICE](NOTICE). The title picture shows the author's own avatar and is not under the MIT License. Changes are listed in the [changelog](CHANGELOG.md).
+
+<!-- numbers:addon -->
+The Blender add-on is a separate download with a licence of its own, the GNU General Public License, version 3 or later. That changes nothing for the Unity package or for your avatars.
+<!-- /numbers -->
