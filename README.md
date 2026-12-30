@@ -16,6 +16,8 @@ It adds one component to your avatar and changes nothing else. Don't like it? De
 
 You need Unity 2022.3 and the VRChat Avatars SDK 3.10.6 or newer. Nothing else.
 
+**Is VRCFury in your project?** Update it to 1.1435 or newer before you add PlotPhysics. PlotPhysics can update your VRChat SDK, and older VRCFury versions don't work with the newest SDK: Unity then shows errors and you can't upload until VRCFury is updated.
+
 1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
 2. In the settings of VCC or ALCOM, turn on **Show pre-release packages**. PlotPhysics is a test version for now.
 3. Open your avatar project there and add **PlotPhysics**.
@@ -110,6 +112,7 @@ The avatars come from one PC and are not a random sample. In 25 of 12,312 single
 ## Known limits
 
 - **Check the bones in step 1.** On an avatar without breast bones, this version can suggest a pair on the head, such as the ears. Don't use those. The next test version fixes this.
+- **Avatars that already have another breast physics add-on** are not supported yet. Both would run at once, or PlotPhysics does nothing, and the tool doesn't notice. Use only one of them.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 985 mL per side. Up to 200 mL, and in sports bras from 534 mL up, the match is weakest. NatuPy calls its own sports bra results not reliable yet.
 - Single hops come out too small, most of all in a loose top: there the chest moves a bit more than half as far as in the simulation (54 to 61% in our test). In swaying dances it is about 80%. Want more? Turn the dial up.
