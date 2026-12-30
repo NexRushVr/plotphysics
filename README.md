@@ -26,6 +26,8 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 
 **Switching to VCC or ALCOM later?** Add the package there. The folder `Assets/PlotPhysics` should then disappear by itself. If it is still there, close Unity and delete it.
 
+**Updated, and the first upload stands still at "Compiling Scripts" for minutes?** Close Unity (in Task Manager if it won't close), delete the folder `Library/Bee` in your project and open it again. Unity makes that folder new; nothing of yours is lost. This can happen once, after updating from 0.1.0-beta.1 in VCC or ALCOM.
+
 Try it on a copy of your project first.
 
 ## Use it
