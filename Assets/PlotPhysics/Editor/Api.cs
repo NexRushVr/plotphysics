@@ -140,7 +140,7 @@ namespace NexRush.PlotPhysics
                 bool usable = true; foreach (var s in Setting.All) if (r.values[s.key] != null) try { s.set(t.component, r.values[s.key]); } catch (Problem p) { a.problems.Add(p); usable = false; }
                 foreach (var s in Setting.All) { object now = c ? s.get(c) : null, then = Wanted(s, t, r); if (!Setting.Same(now, then)) changes.Add(Change(s.key, now, then)); if (s.group == "options") ((JsonObject)settings["options"])[s.key] = then; }
                 a.body.Add("changes", changes.ToArray()); if (c && c.extraBones.Count > 0) a.problems.Add(new Problem("extra_bones_kept")); if (c && r.values["clothes"] == null && ApiClothes.Read(c).Length > 0) a.problems.Add(new Problem("clothes_kept", c.clothes.Where(x => x != null && x.item).Select(x => x.item.name).ToArray()));
-                if (usable) Expect(a, d, t);
+                if (usable) Expect(a, d, t, changes.Count == 0);
             }
         }
         static JsonObject[] Changes(Answer a) { return (JsonObject[])a.body["changes"]; }
@@ -149,7 +149,8 @@ namespace NexRush.PlotPhysics
         static object Wanted(Setting s, Trial t, Request r) { return s.keep || s.key.EndsWith("_bone") && s.get(t.component) as string != "" ? s.get(t.component) : r.values[s.key]; }
 
         /// <summary>What an upload with the settings on the copy would do. Builds the rig on the copy, so the numbers are counted and not estimated.</summary>
-        static void Expect(Answer a, VRCAvatarDescriptor d, Trial t)
+        /// <param name="on">These settings are on the avatar already, so there is nothing left to ask about.</param>
+        static void Expect(Answer a, VRCAvatarDescriptor d, Trial t, bool on)
         {
             var c = t.component; var choice = Presets.Pick(c.sizeMl, c.support, c.softness, c.damping); var uses = Uses(c, choice); a.body.Add("uses", uses); a.problems.AddRange(SizeNotes(c, choice));
             Skeleton k; a.body.Add("chest", null); a.body["chest"] = Chest(t); k = Skeleton.Read(c); foreach (var x in new[] { "body_height_m", "body_height_from" }) uses.Add(x, ((JsonObject)a.body["chest"])[x]); uses.Add("size_on_this_body_ml", Math.Round(Convert.ToDouble(uses["size_ml"]) * Math.Pow(k.height / 1.7, 3), 1)); a.problems.AddRange(AvatarNotes(c, k, d, t.Path));
@@ -161,7 +162,7 @@ namespace NexRush.PlotPhysics
             }
             if (!a.Ok) return; int bits = Expressions.Bits(c); bool dial = c.slider, touch = c.touch, accepted = c.mobileLossAccepted; string moved = Expressions.MovesToMore(d); var before = new Cost(t.copy, Expressions.Used(d)); var rig = new RigBuilder(k, c, choice); rig.Build(); UnityEngine.Object.DestroyImmediate(c); var after = new Cost(t.copy, before.bits + bits);
             a.body.Add("on_upload", new JsonObject { { "adds_constraints", rig.constraints }, { "adds_physbones", after.physbones - before.physbones + k.remove.Count }, { "removes_physbones", k.remove.Count }, { "adds_contacts", after.contacts - before.contacts }, { "adds_synced_bits", after.bits - before.bits }, { "adds_menu_entry", dial ? ToolInfo.Name : null }, { "moves_to_more_page", dial ? moved : null } });
-            a.body.Add("cost", Cost.Both(before, after)); var mobile = Cost.MobileLimits(before, after, touch, accepted); if (mobile != null) a.problems.Add(mobile);
+            a.body.Add("cost", Cost.Both(before, after)); var mobile = Cost.MobileLimits(before, after, touch, accepted, on); if (mobile != null) a.problems.Add(mobile);
         }
 
         /// <summary>An avatar that is over the limit even without us cannot be uploaded as it is. That is not our doing and not ours to stop, but nobody should find out only at the upload.</summary>
@@ -212,7 +213,7 @@ namespace NexRush.PlotPhysics
                     var diff = new List<JsonObject>(); foreach (var s in Setting.All) if ((s.group == "recipe" ? r.hasRecipe : r.hasOptions) && r.values[s.key] != null) { s.set(t.component, r.values[s.key]); object now = s.get(c), asked = Wanted(s, t, r); if (!Setting.Same(now, asked)) diff.Add(new JsonObject { { "setting", s.key }, { "avatar_has", now }, { "you_asked_about", asked } }); }
                     if (diff.Count > 0) { var p = new Problem("settings_differ", diff.Select(x => (string)x["setting"]).ToArray()); p.more.Add("differences", diff.ToArray()); a.problems.Add(p); }
                 }
-            using (var t = new Trial(d.gameObject)) { var own = new Answer("verify"); if (!adult) own.problems.Add(new Problem("adult_not_confirmed")); Expect(own, d, t); foreach (string k in own.body.Keys) a.body.Add(k, own.body[k]); a.problems.AddRange(own.problems.Where(p => p.code != "adult_not_confirmed")); if (!own.Ok) return; }
+            using (var t = new Trial(d.gameObject)) { var own = new Answer("verify"); if (!adult) own.problems.Add(new Problem("adult_not_confirmed")); Expect(own, d, t, true); foreach (string k in own.body.Keys) a.body.Add(k, own.body[k]); a.problems.AddRange(own.problems.Where(p => p.code != "adult_not_confirmed")); if (!own.Ok) return; }
             // the real thing: our own part of a VRChat build on a copy, with its files, which are deleted again
             using (var t = new Trial(d.gameObject))
             {
@@ -307,13 +308,13 @@ namespace NexRush.PlotPhysics
         static readonly string[] Parts = { "PhysBones", "PhysBone transforms", "PhysBone colliders", "PhysBone collision checks", "Contacts", "Constraints", "Constraint depth" }, PartsJapanese = { "PhysBone", "PhysBone の Transform", "PhysBone コライダー", "PhysBone の衝突判定", "コンタクト", "コンストレイント", "コンストレイントの深さ" }; static readonly int[] Limits = { 8, 64, 16, 64, 16, 150, 50 };
         /// <summary>On Android and iOS, one part above its limit costs an avatar all PhysBones, contacts and constraints, also those that have nothing to do with us. Null when all is well.</summary>
         /// <summary>If the avatar was above one of them before, it lost everything there already, and we are not the reason. That is another code, for a quiet line.</summary>
-        public static Problem MobileLimits(Cost a, Cost b, bool touch, bool accepted)
+        public static Problem MobileLimits(Cost a, Cost b, bool touch, bool accepted, bool on)
         {
             Func<Cost, int[]> above = c => Enumerable.Range(0, Limits.Length).Where(i => c.mobile[i] > Limits[i]).ToArray(); int[] was = above(a), now = above(b); if (now.Length == 0) return null;
             if (was.Length > 0) return new Problem("mobile_limits_before", was.Select(i => a.mobile[i] + " " + Parts[i] + " (limit " + Limits[i] + ")").ToArray()) { aboutJapanese = was.Select(i => PartsJapanese[i] + " " + a.mobile[i] + " (上限 " + Limits[i] + ")").ToArray() };
             // the easiest way back: without touch there are two PhysBones less
             string help = "", helpJapanese = ""; if (touch && now.Contains(0)) { int still = b.mobile[0] - 2 - Limits[0]; bool enough = still <= 0 && now.Length == 1; help = "Turning touch off (\"React to hands\" in step 3) saves 2 PhysBones" + (enough ? ", and that is enough here. " : still > 0 ? "; " + still + " more would have to go. " : ". "); helpJapanese = "ステップ 3 の「手に反応する」をオフにすると、PhysBone が 2 つ減" + (enough ? "り、上限以下になります。" : still > 0 ? "ります。あと " + still + " つ減らす必要があります。" : "ります。"); }
-            var platform = Builder.Target(); string code = platform == BuildTarget.Android || platform == BuildTarget.iOS ? "mobile_limits_build" : accepted ? "mobile_limits_accepted" : "mobile_limits";
+            var platform = Builder.Target(); string code = platform == BuildTarget.Android || platform == BuildTarget.iOS ? "mobile_limits_build" : accepted ? "mobile_limits_accepted" : on ? "mobile_limits_pc" : "mobile_limits";
             return new Problem(code, now.Select(i => b.mobile[i] + " " + Parts[i] + " (limit " + Limits[i] + ", " + a.mobile[i] + " before)").ToArray(), help) { detailJapanese = helpJapanese, aboutJapanese = now.Select(i => PartsJapanese[i] + " " + b.mobile[i] + " (上限 " + Limits[i] + "、今は " + a.mobile[i] + ")").ToArray() };
         }
         /// <summary>The same as Both, in one line for the build log.</summary>

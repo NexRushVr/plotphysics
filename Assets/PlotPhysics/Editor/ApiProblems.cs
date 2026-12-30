@@ -21,7 +21,7 @@ namespace NexRush.PlotPhysics
 
         public JsonObject ToJson()
         {
-            var o = new JsonObject { { "code", code }, { "severity", Stops ? "error" : "note" }, { "message", Sentence(false) }, { "fix", Fix(false) }, { "about", about } };
+            var o = new JsonObject { { "code", code }, { "severity", Stops ? "error" : "note" }, { "message", Sentence(false) }, { "fix", (Fix(false) + " " + Problems.All[code].script).Trim() }, { "about", about } };
             foreach (string k in more.Keys) o.Add(k, more[k]); return o;
         }
     }
@@ -29,9 +29,9 @@ namespace NexRush.PlotPhysics
     /// <summary>Every problem code with its exit code (0 = note, 1 = avatar or project, 2 = wrong call) and its sentences: English, what to do, Japanese, what to do. {0} = the names, {1} = a detail.</summary>
     internal static class Problems
     {
-        internal class Entry { public int exit; public string[] text; }
+        internal class Entry { public int exit; public string[] text; public string script; }      // script: one more sentence that only the answer of a command has
         public static readonly Dictionary<string, Entry> All = new Dictionary<string, Entry>();
-        static void Add(string code, int exit, string en, string fix, string ja, string fixJa) { All.Add(code, new Entry { exit = exit, text = new[] { en, fix, ja, fixJa } }); }
+        static void Add(string code, int exit, string en, string fix, string ja, string fixJa, string script = "") { All.Add(code, new Entry { exit = exit, text = new[] { en, fix, ja, fixJa }, script = script }); }
 
         static Problems()
         {
@@ -122,7 +122,8 @@ namespace NexRush.PlotPhysics
             Add("garment_no_effect", 0, "These clothes give the same support as \"support\", so they change nothing: {0}.", "Fine if that is right. \"support\" is what is worn when all of the linked clothes are off.", "この服のサポートは普段と同じなので、何も変わりません: {0}", "正しければ、そのままで大丈夫です。「着ているもの」は、リストの服を全部脱いだときの状態です。");
             Add("component_in_prefab", 0, "The component is part of the prefab {0}, so it was only taken off the avatar in this scene.", "To remove it everywhere, open the prefab and remove the component there.", "コンポーネントはプレハブ {0} の一部なので、このシーンのアバターからだけ外しました。", "すべてから外すには、プレハブを開いてコンポーネントを削除してください。");
             Add("scene_parts_missing", 0, "This scene has objects whose script or prefab is missing from the project: {0}{1}. Saving the scene can lose their data for good, also on other avatars.", "Install the missing packages before you save, for example with VCC or ALCOM. Keep a copy of the scene.", "このシーンには、スクリプトやプレハブがプロジェクトにないオブジェクトがあります: {0}{1}。シーンを保存すると、ほかのアバターも含めて、そのデータが消えることがあります。", "保存する前に、足りないパッケージを VCC や ALCOM などで入れてください。シーンのコピーも残しておいてください。");
-            Add("mobile_limits", 1, "With {0}, this avatar goes above VRChat's limits for Android and iOS. VRChat then removes ALL PhysBones, contacts and constraints of the avatar there, also those of hair, tail and skirt.", "{1}If you use this avatar only on PC, nothing changes there: tick the box in step 4 of the window, or send \"mobile_loss_accepted\": true if the person clearly says yes.", "{0}: Android と iOS の上限を超えます。そこでは、髪やしっぽやスカートも含めて、アバターの PhysBone、コンタクト、コンストレイントがすべて VRChat に外されます。", "{1}PC だけで使う場合は影響ありません。ステップ 4 のチェックを入れてください。");
+            Add("mobile_limits", 1, "With {0}, this avatar goes above VRChat's limits for Android and iOS. VRChat then removes ALL PhysBones, contacts and constraints of the avatar there, also those of hair, tail and skirt.", "{1}If you use this avatar only on PC, nothing changes there: tick \"" + SetupText.Get("mobile_yes", false) + "\" in step 4.", "{0}: Android と iOS の上限を超えます。そこでは、髪やしっぽやスカートも含めて、アバターの PhysBone、コンタクト、コンストレイントがすべて VRChat に外されます。", "{1}PC だけで使う場合は影響ありません。ステップ 4 の「" + SetupText.Get("mobile_yes", true) + "」にチェックを入れてください。", "In a command: \"mobile_loss_accepted\": true in the options, only if the person clearly says yes.");
+            Add("mobile_limits_pc", 0, "For Android and iOS this avatar is above a limit with " + ToolInfo.Name + ": {0}. It would lose all PhysBones, contacts and constraints there, so an upload for them stops.", "Nothing to do for PC. {1}", "Android と iOS では、" + ToolInfo.Name + " を付けると上限を超えます: {0}。PhysBone、コンタクト、コンストレイントがすべて外されるため、Android と iOS 用のアップロードは止まります。", "PC では何もしなくて大丈夫です。{1}");
             Add("mobile_limits_build", 1, "This project builds for Android or iOS. With {0}, this avatar goes above VRChat's limits there. VRChat then removes ALL PhysBones, contacts and constraints of the avatar there, also those of hair, tail and skirt.", "{1}Or take " + ToolInfo.Name + " off this version of the avatar. To upload for PC, switch the platform in the VRChat SDK window.", "このプロジェクトは Android か iOS 用です。{0}: Android と iOS の上限を超えます。そこでは、髪やしっぽやスカートも含めて、アバターの PhysBone、コンタクト、コンストレイントがすべて VRChat に外されます。", "{1}または、この版のアバターから " + ToolInfo.Name + " を外してください。PC 用にアップロードする場合は、VRChat SDK のウィンドウでプラットフォームを切り替えてください。");
             Add("mobile_limits_accepted", 0, "On Android and iOS this avatar loses all PhysBones, contacts and constraints, because it goes above a limit there: {0}. You said yes to that.", "Nothing to do for PC. {1}", "Android と iOS では上限を超えるため、このアバターの PhysBone、コンタクト、コンストレイントがすべて外されます: {0}。これは確認済みです。", "PC では何もしなくて大丈夫です。{1}");
             Add("mobile_limits_before", 0, "This avatar was above VRChat's limits for Android and iOS before: {0}. " + ToolInfo.Name + " changes nothing about that.", "Nothing to do for PC. For Android and iOS, an avatar above a limit loses all PhysBones, contacts and constraints, with or without " + ToolInfo.Name + ".", "このアバターは、もともと Android と iOS の上限を超えています: {0}。" + ToolInfo.Name + " を付けても、それは変わりません。", "PC では何もしなくて大丈夫です。Android と iOS では、上限を超えたアバターの PhysBone、コンタクト、コンストレイントは、" + ToolInfo.Name + " がなくてもすべて外されます。");

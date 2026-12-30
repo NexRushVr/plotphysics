@@ -73,7 +73,7 @@ Any other key you leave out goes back to normal. To change one thing later, send
 
 ## Problem codes
 
-Each entry in `problems` has `code`, `severity`, `message` for people and `fix`. An `error` stops the command: do what `fix` says and try again. A `note` doesn't: tell the person.
+Each entry in `problems` has `code`, `severity`, `message` for people and `fix`. An `error` stops the command: do what `fix` says, then retry. A `note` doesn't: tell the person.
 
 | Code | What to do |
 | --- | --- |
@@ -91,4 +91,4 @@ Each entry in `problems` has `code`, `severity`, `message` for people and `fix`.
 | `wrong_use` `input_not_found` `output_not_writable` `json_invalid` `schema_not_supported` `unknown_key` `wrong_type` `recipe_missing` `recipe_incomplete` `recipe_newer` `support_unknown` `value_out_of_range` | Correct your call or `in.json` |
 | `fx_not_supported` `install_broken` `backup_failed` `save_failed` `build_failed` `internal_error` | Stop, show the message |
 | Notes: `height_doubtful` `chest_unlike_test_body` `skin_unsure` `sides_differ` `clothes_much_bigger` `outside_tested_sizes` `may_read_small` `measure_note` | The size is rough. Say why |
-| Notes: `size_not_simulated` `support_estimated` `size_outside_range` `softness_outside_range` `damping_not_supported` `parameters_compressed` `other_constraints` `clothes_kept` `garment_no_effect` `extra_bones_kept` `component_in_prefab` `not_saved` `touch_bone_short` `arm_levers_need_humanoid` `arm_levers_need_newer_sdk` `scene_parts_missing` `synced_bits_over_limit` `mobile_limits_accepted` `mobile_limits_before` `later_tools_not_checked` `vrchat_defaults_replaced` `outfit_physbones_stay` `mesh_not_readable` `avatar_posed` | Go on, say so. `not_saved`: add `-ppSave` |
+| Notes: `size_not_simulated` `support_estimated` `size_outside_range` `softness_outside_range` `damping_not_supported` `parameters_compressed` `other_constraints` `clothes_kept` `garment_no_effect` `extra_bones_kept` `component_in_prefab` `not_saved` `touch_bone_short` `arm_levers_need_humanoid` `arm_levers_need_newer_sdk` `scene_parts_missing` `synced_bits_over_limit` `mobile_limits_accepted` `mobile_limits_pc` `mobile_limits_before` `later_tools_not_checked` `vrchat_defaults_replaced` `outfit_physbones_stay` `mesh_not_readable` `avatar_posed` | Go on, say so. `not_saved`: add `-ppSave` |

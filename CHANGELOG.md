@@ -2,6 +2,22 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.1.0-beta.3
+
+A corrected version for sizes above 985 mL. **Is your size above 985 mL? Then please update and upload your avatar again.** Do the same if you set 985 mL and linked clothes. For everyone else the motion is the same as before. Settings stay, and you don't need to measure again.
+
+**Fixed: big chests hung off to the side**
+- In 0.1.0-beta.2, a chest above 985 mL did not come back to its place while the avatar moved at a steady speed. At a jog it hung off by about 4 cm at 1,350 mL and 11 cm at 3,000 mL without a bra. That was our mistake.
+- The settings for these sizes are new. At the same speed the chest now stays within about 5 mm of its place.
+- Lively dances no longer move about twice as much as they should there. In our test dance a loose top now reaches 70 to 114% of the target and more support 88 to 123%. Hops reach 86 to 100%.
+- The price: after a teleport, a big chest in a loose top swings out further than before. After a jump of 5 m it can be up to 140 mm in the worst direction.
+- A new test moves avatars at three steady speeds before every release and stops it if a chest hangs off again.
+
+**Fixed: smaller things**
+- After you measured again or changed something, step 4 could say "ready to upload" although your avatar still had the old values. Now the window says "Not on your avatar yet", with the button **Update my avatar** next to it.
+- **Test the upload** no longer stops a PC project because of the limits of Android and iOS. It shows a note, as a real upload for PC does.
+- After updating from 0.1.0-beta.1 in VCC or ALCOM, or after switching between the `.unitypackage` and VCC or ALCOM, the first upload can stand still at "Compiling Scripts". The window now warns you before it happens and says what to do: close Unity, delete the folder `Library/Bee` and open the project again.
+
 ## 0.1.0-beta.2
 
 Your settings stay. To get the new motion, upload your avatar again.
@@ -13,7 +29,7 @@ Your settings stay. To get the new motion, upload your avatar again.
 - New choice "Max support" for very tight compression, an estimate.
 
 **Better size**
-- **Measure my avatar** counts what body sliders add in full. Big chests read up to a third too small before, so measure again if yours is big.
+- **Measure my avatar** counts what body sliders add in full. Big chests read up to a third too small before, so if yours is big, measure again, press **Update my avatar** in step 4 and save the scene.
 - No more false alarm about the height for avatars in heels, and an outfit is no longer taken for the skin.
 - The outline goes up to 3,000 mL and holds what its number says.
 

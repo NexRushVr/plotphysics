@@ -3,6 +3,9 @@
 .pp-head, .pp-foot { flex-shrink: 0; padding: 6px 10px; }
 .pp-head { border-bottom-width: 1px; border-bottom-color: var(--unity-colors-default-border); }
 .pp-foot { border-top-width: 1px; border-top-color: var(--unity-colors-default-border); flex-direction: row; justify-content: space-between; }
+.pp-notyet { align-items: center; }
+.pp-notyet Label { flex-shrink: 1; flex-grow: 1; white-space: normal; -unity-font-style: bold; }
+.pp-notyet Button { flex-shrink: 0; }
 .pp-foot Button { min-width: 90px; height: 24px; }
 .pp-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .pp-spread { justify-content: space-between; }
@@ -31,5 +34,5 @@
 .pp-page .unity-help-box__label { white-space: normal; font-size: 12px; }
 .pp-page Button { white-space: normal; }
 /* Unity keeps one shape per Japanese character, so bold and normal text would mix. */
-.pp-ja .pp-title, .pp-ja .pp-lead, .pp-ja .pp-group, .pp-ja .pp-step--now, .pp-ja .pp-main, .pp-ja .pp-pick--now { -unity-font-style: normal; }
+.pp-ja .pp-title, .pp-ja .pp-notyet Label, .pp-ja .pp-lead, .pp-ja .pp-group, .pp-ja .pp-step--now, .pp-ja .pp-main, .pp-ja .pp-pick--now { -unity-font-style: normal; }
 .pp-ja .pp-group { font-size: 13px; }

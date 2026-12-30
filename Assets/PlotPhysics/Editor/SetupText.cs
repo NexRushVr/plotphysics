@@ -27,6 +27,7 @@ namespace NexRush.PlotPhysics
             { "avatar_tip", new[] { "Your avatar in the open scene. It is the object that has the VRC Avatar Descriptor.", "開いているシーンのアバターです。VRC Avatar Descriptor が付いているオブジェクトを選びます。" } },
             { "no_avatar", new[] { "Open the scene with your avatar, then choose the avatar above. You can drag it here from the Hierarchy window (the list of everything in the scene).", "アバターのあるシーンを開いて、上でアバターを選んでください。Hierarchy ウィンドウ (シーンにあるものの一覧) からドラッグできます。" } },
             { "step1", new[] { "1 Check", "1 確認" } }, { "step2", new[] { "2 Size", "2 サイズ" } }, { "step3", new[] { "3 Feel", "3 動き" } }, { "step4", new[] { "4 Ready", "4 完成" } },
+            { "stale_plan", new[] { "After an update or a switch to another way of installing, the next upload may stand still at \"Compiling Scripts\". To avoid that, close Unity, delete the folder Library/Bee in your project and open it again. Unity makes that folder new.", "更新したり入れ方を変えたりしたあと、次のアップロードが「Compiling Scripts」で止まることがあります。防ぐには、Unity を閉じ、プロジェクトの Library/Bee フォルダを削除してから、もう一度開いてください。このフォルダは Unity が作り直します。" } },
             { "back", new[] { "Back", "戻る" } }, { "next", new[] { "Next", "次へ" } },
 
             { "check_what", new[] { "This step looks at your avatar and shows what it found.", "アバターを調べて、見つかったものを表示します。" } },
@@ -74,9 +75,9 @@ namespace NexRush.PlotPhysics
             { "size_scaled", new[] { "The number is for a body 1.70 m tall, so that avatars can be compared. On this avatar it means about {0} mL.", "比べやすいように、身長 1.70 m の体での数字です。このアバターでは約 {0} mL になります。" } },
 
             { "tested", new[] { "Sizes to pick", "選べるサイズ" } },
-            { "basis_between", new[] { "This size lies between checked sizes: its settings are scaled up from smaller ones. With a loose top, a lively dance can move about twice as much as it should. More support or a lower dial calms it.", "確認したサイズの間にあるサイズです。小さいサイズから計算した設定を使います。ゆったりしたトップスでは、激しいダンスで本来の約2倍動くことがあります。サポートを上げるか、ダイヤルを下げると落ち着きます。" } },
-            { "basis_extended", new[] { "This size is extended: its settings are scaled up from smaller ones and compared with a second simulation. With a loose top, a lively dance can move about twice as much as it should. More support or a lower dial calms it.", "範囲を広げたサイズです。小さいサイズから計算し、別のシミュレーションと比べた設定を使います。ゆったりしたトップスでは、激しいダンスで本来の約2倍動くことがあります。サポートを上げるか、ダイヤルを下げると落ち着きます。" } },
-            { "basis_guess", new[] { "This size is a guess: its settings are scaled up from much smaller ones, and nothing checks them. With a loose top, a lively dance can move about twice as much as it should. More support or a lower dial calms it.", "推測のサイズです。ずっと小さいサイズから計算した設定で、確認はできていません。ゆったりしたトップスでは、激しいダンスで本来の約2倍動くことがあります。サポートを上げるか、ダイヤルを下げると落ち着きます。" } },
+            { "basis_between", new[] { "This size lies between checked sizes: its settings are scaled up from smaller ones.", "確認したサイズの間にあるサイズです。小さいサイズから計算した設定を使います。" } },
+            { "basis_extended", new[] { "This size is extended: its settings are scaled up from smaller ones and compared with a second simulation.", "範囲を広げたサイズです。小さいサイズから計算し、別のシミュレーションと比べた設定を使います。" } },
+            { "basis_guess", new[] { "This size is a guess: its settings are scaled up from much smaller ones, and nothing checks them.", "推測のサイズです。ずっと小さいサイズから計算した設定で、確認はできていません。" } },
             { "size_exact", new[] { "This size is fitted to the simulation.", "シミュレーションに合わせたサイズです。" } },
             { "like", new[] { "{0} This compares volume only. It is not a bra size.", "{0} 体積だけの比較で、ブラのサイズではありません。" } },
             { "like_150", new[] { "About a tennis ball or less.", "テニスボールくらいか、それ以下です。" } }, { "like_250", new[] { "About a large apple.", "大きめのりんごくらいです。" } }, { "like_370", new[] { "About a drinks can.", "缶ジュースくらいです。" } }, { "like_470", new[] { "A little less than a half-litre bottle of water.", "ふつうのペットボトルより少し小さいくらいです。" } },
@@ -130,6 +131,7 @@ namespace NexRush.PlotPhysics
             { "part_other", new[] { "the parts that are added", "追加される部品" } },
             { "apply", new[] { "Put it on my avatar", "アバターに付ける" } },
             { "ready_after", new[] { "After this you can preview it, test the upload, or take it off.", "このあと、プレビュー、アップロードのテスト、取り外しができます。" } }, { "update", new[] { "Update my avatar", "アバターを更新する" } },
+            { "not_yet", new[] { "Not on your avatar yet: press Update my avatar.", "まだアバターに反映されていません。「アバターを更新する」を押してください。" } }, { "not_yet_then", new[] { "Until then the preview, the test and an upload use the old values.", "それまでは、プレビュー、テスト、アップロードに前の設定が使われます。" } },
             { "done", new[] { "It is on your avatar. Press Ctrl+S to save the scene, then upload as usual with the VRChat SDK.", "アバターに付きました。Ctrl+S でシーンを保存してから、いつもどおり VRChat SDK でアップロードしてください。" } },
             { "preview", new[] { "Preview", "プレビュー" } }, { "preview_tip", new[] { "Starts Unity's Play mode and shows the chest in the Scene view. This window can then move the avatar for you. Nothing from it is kept.", "Unity の再生モードを始めて、Scene の画面に胸を表示します。このウィンドウからアバターを動かせます。変更は残りません。" } },
             { "test", new[] { "Test the upload", "アップロードを試す" } }, { "test_tip", new[] { "Builds a copy, checks it and throws it away. Nothing is uploaded.", "コピーを作って確認し、すぐに消します。アップロードはしません。" } }, { "test_later", new[] { "It cannot see what other tools do to the avatar after " + ToolInfo.Name + ". The real upload checks that at the end.", "ほかのツールがそのあとにすることは、ここでは確認できません。実際のアップロードの最後に確認します。" } }, { "mobile_yes", new[] { "I understand that all of these are lost on Android and iOS", "Android と iOS では全部外れることを理解しました" } }, { "test_ok", new[] { "The test went well. This avatar is ready to upload.", "問題ありません。アップロードできます。" } },

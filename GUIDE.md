@@ -43,7 +43,7 @@ Check **Body height (m)** first: from the floor to the top of the head, without 
 2. Press **Measure my avatar**.
 3. You get one number with a range, for example "About 280 mL per side (210 to 400 is possible)". The size is also drawn on your avatar. If it fits, go on. If not, drag the arrow.
 
-Changed a body slider? Measure again.
+Changed a body slider? Measure again. If PlotPhysics is on your avatar already, press **Update my avatar** after that and save the scene. Until then your avatar keeps the old size.
 
 How exact is it? Take it as an estimate that is often a quarter off. An unusually round chest measures too small, and so does a big one that is part of the model itself. If the outline sits inside the skin, drag it out by hand. What body sliders add is counted in full. On 17 of 18 common avatar bodies the button landed within one tested size of a simulated match by eye, but the two share some of their maths. Against an independent method it was 10 of 19. If something makes the number unsure, an orange box says why.
 
@@ -114,7 +114,7 @@ While one of these garments is on, its support counts instead, also if it is sof
 4. Press **Test the upload** if you want. It builds a copy, checks it and throws it away. Nothing is uploaded. It can't see what other tools do later in a real upload.
 5. Save the scene with Ctrl+S and upload the way you always do. The window never uploads for you.
 
-**Changed your mind?** Go back, change it, and press **Update my avatar**. Or press **Take it off**: your avatar is then as it was before.
+**Changed your mind?** Go back, change it, and press **Update my avatar**. As long as the window says "Not on your avatar yet", your avatar has the old values. Or press **Take it off**: your avatar is then as it was before.
 
 ## In VRChat
 

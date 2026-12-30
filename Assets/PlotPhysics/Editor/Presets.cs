@@ -13,7 +13,7 @@ namespace NexRush.PlotPhysics
     [Serializable] internal class PresetReadout { public float softness; public float[] bone, upright, arm; }
 
     // live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
-    [Serializable] internal class LiveFile { public int version; public float[] softness, nearest_between; public LiveSize[] sizes; }
+    [Serializable] internal class LiveFile { public int version; public float[] softness; public LiveSize[] sizes; }
     [Serializable] internal class LiveSize { public float size_ml; public PresetBone bone; public float[] shapes_bone, shapes_upright, shapes_arm, weights; }
 
     /// <summary>Settings for an avatar whose support changes while it is worn.</summary>
@@ -124,13 +124,12 @@ namespace NexRush.PlotPhysics
             return r;
         }
 
-        /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included. Between the two sizes in nearest_between a blend would shake, so there the nearer one is used.</summary>
+        /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included.</summary>
         public static LiveChoice PickLive(float sizeMl)
         {
             var f = Read<LiveFile>(LiveGuid); if (f == null || f.version != 1 || f.sizes == null || f.sizes.Length == 0) throw new BuildError("The clothing file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
             var row = f.sizes.OrderBy(c => c.size_ml).ToArray(); float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
             if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b; double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
-            if (f.nearest_between != null && f.nearest_between.Length == 2 && a.size_ml >= f.nearest_between[0] && b.size_ml <= f.nearest_between[1]) { if (t < 0.5) b = a; else a = b; t = 0; }
             Func<float[], int, float[][]> cut = (x, n) => Enumerable.Range(0, x.Length / n).Select(i => x.Skip(i * n).Take(n).ToArray()).ToArray();
             return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t) };
         }

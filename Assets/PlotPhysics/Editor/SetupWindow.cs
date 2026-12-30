@@ -21,7 +21,7 @@ namespace NexRush.PlotPhysics
         const string Menu = "Tools/" + ToolInfo.Name + "/Set up my avatar";
 
         [SerializeField] GameObject avatar; [SerializeField] string avatarPath = "", choices = ""; [SerializeField] int step; [SerializeField] float height; [SerializeField] bool adult, japanese, playing, ownSize, showChest; [SerializeField] Vector3 aim; [SerializeField] Quaternion aimTurn; [SerializeField] float aimSize;      // ownSize: measured or set by hand, so a recipe does not replace it without asking
-        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; List<string[]> worn; bool more; Vector3 homeAt; Quaternion homeTurn; string move = ""; int wait; float offered; readonly List<string> pasted = new List<string>();
+        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; VisualElement notYet; List<string[]> worn; bool more; Vector3 homeAt; Quaternion homeTurn; string move = ""; int wait; float offered; readonly List<string> pasted = new List<string>();
 
         [MenuItem(Menu)] static void OpenMenu() { Open(null); }
         /// <summary>Opens the window, for one avatar or for the one that is selected.</summary>
@@ -42,7 +42,7 @@ namespace NexRush.PlotPhysics
         float Number(string key) { return Convert.ToSingle(Group(key)[key]); }
         bool On(string key) { return (bool)Group(key)[key]; }
         string Word(string key) { return (string)Group(key)[key]; }
-        void Set(string key, object value) { Group(key)[key] = value; choices = settings.ToString(); }
+        void Set(string key, object value) { Group(key)[key] = value; choices = settings.ToString(); NotYet(); }
         /// <summary>What the window sends. A script that sends the same text gets the same result.</summary>
         internal string RequestText() { var o = new JsonObject { { "schema", Api.Schema } }; if (adult) o.Add("adult_confirmed", true); o.Add("recipe", settings["recipe"]); o.Add("options", settings["options"]); return o.ToString(); }
         Answer Ask(string command, bool withSettings = true) { if (Here()) return Api.Do(command, withSettings ? RequestText() : null, avatar); var a = new Answer(command); a.problems.Add(new Problem("avatar_not_found")); return a; }
@@ -90,17 +90,33 @@ namespace NexRush.PlotPhysics
             Text(head, T("intro"), "pp-small");
             field = new ObjectField(T("avatar")) { objectType = typeof(VRCAvatarDescriptor), allowSceneObjects = true, tooltip = T("avatar_tip"), name = "avatar" }; field.SetValueWithoutNotify(avatar ? avatar.GetComponent<VRCAvatarDescriptor>() : null); field.RegisterValueChangedCallback(e => Choose(e.newValue ? ((Component)e.newValue).gameObject : null)); head.Add(field);
             var bar = Add(head, "pp-steps"); for (int i = 0; i < 4; i++) { int n = i; var b = Styled(new Button(() => Go(n)) { text = T("step" + (n + 1)) }, "pp-step"); tabs.Add(b); bar.Add(b); }
+            if (StalePlan("Library")) root.Add(new HelpBox(T("stale_plan"), HelpBoxMessageType.Warning) { name = "stale_plan" });
             body = Styled(new ScrollView(ScrollViewMode.Vertical), "pp-body"); root.Add(body); page = Add(body, "pp-page"); page.RegisterCallback<FocusInEvent>(e => { if (e.target is VisualElement) body.ScrollTo((VisualElement)e.target); });   // the keyboard never leaves the visible part
-            var foot = Add(root, "pp-foot"); foot.Add(back = new Button(() => Go(step - 1)) { text = T("back") }); foot.Add(next = new Button(() => Go(step + 1)) { text = T("next") }); Draw();
+            notYet = Add(root, "pp-foot pp-notyet"); notYet.name = "not_yet_strip"; Text(notYet, T("not_yet")); Press(notYet, T("update"), () => { var r = Ask("apply"); Go(3); if (r.Ok) ReadyStep(T("done"), null); }, null, "update_now"); var foot = Add(root, "pp-foot"); foot.Add(back = new Button(() => Go(step - 1)) { text = T("back") }); foot.Add(next = new Button(() => Go(step + 1)) { text = T("next") }); Draw();
         }
+        /// <summary>The runtime assembly is called PlotPhysics.Runtime in the .unitypackage and in 0.1.0-beta.1, and NexRush.PlotPhysics.Runtime in the package for VCC and ALCOM. While Unity's plan for player builds names one of them and its file is gone, the next upload stands still at "Compiling Scripts". This only looks. Unity makes a new plan by itself once the folder Library/Bee is gone.</summary>
+        internal static bool StalePlan(string library)
+        {
+            try { var gone = new[] { "", "NexRush." }.Select(x => "ScriptAssemblies/" + x + "PlotPhysics.Runtime.dll").Where(x => !File.Exists(library + "/" + x)).ToArray(); return Directory.GetFiles(library + "/Bee", "*P.dag.json").Select(File.ReadAllText).Any(plan => gone.Any(plan.Contains)); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; }
+        }
+
         internal static VRCAvatarDescriptor[] Avatars() { return Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt).Where(s => s.isLoaded).SelectMany(s => s.GetRootGameObjects()).SelectMany(g => g.GetComponentsInChildren<VRCAvatarDescriptor>(true)).ToArray(); }
+
+        /// <summary>Whether the avatar has the component, but with other values than the ones chosen here.</summary>
+        bool Differs()
+        {
+            var c = avatar ? avatar.GetComponent<PlotPhysics>() : null; if (!c) return false; if (adult && !c.adultConfirmed) return true;
+            try { var r = Request.Read(RequestText()); return Setting.All.Any(s => r.values[s.key] != null && !Setting.Same(s.get(c), r.values[s.key])); } catch (Problem) { return true; }
+        }
+        /// <summary>In steps 1 to 3, a line with a button as long as the avatar still has the old values. Step 4 says it at the top.</summary>
+        void NotYet() { if (notYet != null) notYet.style.display = step < 3 && !EditorApplication.isPlaying && Differs() ? DisplayStyle.Flex : DisplayStyle.None; }
 
         internal void Go(int to) { step = Mathf.Clamp(to, 0, 3); body.scrollOffset = Vector2.zero; Draw(); }
 
         void Draw()
         {
             Here(); page.Clear(); if (field != null) field.SetValueWithoutNotify(avatar ? avatar.GetComponent<VRCAvatarDescriptor>() : null); size = null; bool play = EditorApplication.isPlaying; if (step != 1 || play || !avatar) Ghost.Hide(); for (int i = 0; i < 4; i++) { tabs[i].EnableInClassList("pp-step--now", i == step); tabs[i].SetEnabled(avatar && !play); }
-            back.SetEnabled(step > 0 && !play); next.SetEnabled(avatar && step < 3 && !play);
+            NotYet(); back.SetEnabled(step > 0 && !play); next.SetEnabled(avatar && step < 3 && !play);
             if (!avatar) { page.Add(new HelpBox(T("no_avatar"), HelpBoxMessageType.Info)); return; }
             if (play) Play(); else if (step == 0) CheckStep(); else if (step == 1) SizeStep(); else if (step == 2) FeelStep(); else ReadyStep();
         }
@@ -135,7 +151,7 @@ namespace NexRush.PlotPhysics
         {
             Text(page, T("check_what")); var yes = new Toggle { text = T("adult"), value = adult, name = "adult" }; page.Add(yes); Text(page, T("adult_why"), "pp-small");
             Text(page, T("found"), "pp-group"); var a = Ask("inspect"); var chest = a.body["chest"] as JsonObject; HelpBox good = null; Look(a); if (chest != null) page.Add(good = new HelpBox(T(adult ? "looks_good" : "looks_good_tick"), HelpBoxMessageType.Info) { name = "looks_good" });
-            yes.RegisterValueChangedCallback(e => { adult = e.newValue; if (good != null) good.text = T(adult ? "looks_good" : "looks_good_tick"); }); Tell(page, a.problems.Where(p => !ForLater(p))); Bone("left_bone", chest); Bone("right_bone", chest);
+            yes.RegisterValueChangedCallback(e => { adult = e.newValue; NotYet(); if (good != null) good.text = T(adult ? "looks_good" : "looks_good_tick"); }); Tell(page, a.problems.Where(p => !ForLater(p))); Bone("left_bone", chest); Bone("right_bone", chest);
             if (chest != null)
             {
                 var old = (string[])chest["physbones_replaced"]; var f = new Foldout { text = T("details"), value = false, name = "details" }; page.Add(f); Text(f, T("bones") + ": " + T("layout_" + chest["layout"])); Text(f, T("bones_tip"), "pp-small"); Text(f, old.Length > 0 ? T("replaced", old.Length) : T("replaced_none")); Text(f, T("physbone_tip"), "pp-small");
@@ -256,20 +272,22 @@ namespace NexRush.PlotPhysics
         void ReadyStep() { ReadyStep(null, null); }
         void ReadyStep(string message, IEnumerable<Problem> trouble, string hidden = null)
         {
-            if (!Here()) return; page.Clear(); var a = Ask("plan"); var c = avatar.GetComponent<PlotPhysics>(); var up = a.body["on_upload"] as JsonObject; bool same = a.Ok && ((JsonObject[])a.body["changes"]).Length == 0;
+            if (!Here()) return; page.Clear(); var a = Ask("plan"); var c = avatar.GetComponent<PlotPhysics>(); var up = a.body["on_upload"] as JsonObject; var changes = a.body.Has("changes") ? (JsonObject[])a.body["changes"] : null; bool same = a.Ok && changes.Length == 0, old = c && changes != null && changes.Length > 0;      // old: the avatar still has other values than the ones chosen here
+            Action put = () => { var b = Press(page, T(c ? "update" : "apply"), () => { var r = Ask("apply"); if (r.Ok) ReadyStep(T("done"), null); else ReadyStep(); }, null, "apply"); b.AddToClassList("pp-main"); b.SetEnabled(a.Ok); };
+            Action behind = () => { page.Add(new HelpBox(T("not_yet") + " " + T("not_yet_then"), HelpBoxMessageType.Warning) { name = "not_yet" }); put(); }; if (old && a.Ok) behind();
             if (a.Ok) foreach (string line in RankLines((JsonObject)a.body["cost"])) Text(page, line, "pp-lead").name = "rank";
             if (message == null && same) message = T("done"); if (message != null) page.Add(new HelpBox(message, HelpBoxMessageType.Info) { name = "message" }); if (hidden != null) page.Add(new HelpBox(T(hidden), HelpBoxMessageType.Warning) { name = hidden }); if (trouble != null) Tell(page, trouble); Tell(page, a.problems.Where(p => p.code != "mobile_limits_before" && p.code != "mobile_limits_accepted"));
             // above a limit only because of us: the button works after a clear yes, and the yes can be taken back
-            if (a.problems.Any(p => p.code == "mobile_limits" || p.code == "mobile_limits_accepted")) { var yes = new Toggle { text = T("mobile_yes"), value = On("mobile_loss_accepted"), name = "mobile_yes" }; yes.RegisterValueChangedCallback(e => { Set("mobile_loss_accepted", e.newValue); ReadyStep(); }); page.Add(yes); }
+            if (a.problems.Any(p => p.code == "mobile_limits" || p.code == "mobile_limits_accepted")) { var yes = new Toggle { text = T("mobile_yes"), value = On("mobile_loss_accepted"), name = "mobile_yes" }; yes.RegisterValueChangedCallback(e => { Set("mobile_loss_accepted", e.newValue); ReadyStep(); }); page.Add(yes); } if (old && !a.Ok) behind();
             if (a.Ok)
             {
                 Text(page, T("uses"), "pp-group"); Text(page, T("uses_text", N(Number("size_ml")), N(Number("strength") * 100), N(Number("softness"), "0.##"))); Text(page, T("support") + ": " + T("support_" + Word("support"))); foreach (var x in Worn().Where(x => x[0] != "")) Text(page, T("ready_worn", Last(x[0]), T("support_" + x[1])));
-                if (up["moves_to_more_page"] != null) Text(page, T("more_page", up["moves_to_more_page"], up["adds_menu_entry"])).name = "more_page"; if (!same) Text(page, T("in_scene_text"));
+                if (up["moves_to_more_page"] != null) Text(page, T("more_page", up["moves_to_more_page"], up["adds_menu_entry"])).name = "more_page"; if (!c) Text(page, T("in_scene_text"));
             }
-            if (!same) { var b = Press(page, T(c ? "update" : "apply"), () => { var r = Ask("apply"); if (r.Ok) ReadyStep(T("done"), null); else ReadyStep(); }, null, "apply"); b.AddToClassList("pp-main"); b.SetEnabled(a.Ok); if (!c) Text(page, T("ready_after"), "pp-text"); }
+            if (!same && !old) { put(); if (!c) Text(page, T("ready_after"), "pp-text"); }
             if (avatar.GetComponentInChildren<PlotPhysics>(true))
             {
-                var row = Add(page, "pp-row"); if (c) Press(row, T("preview"), () => { string why = Hidden(); if (why != null) { ReadyStep(null, null, why); return; } Aim(); showChest = true; EditorApplication.EnterPlaymode(); }, T("preview_tip"), "preview"); if (c) Press(row, T("test"), () => { var r = Ask("verify", false); ReadyStep(r.Ok ? T("test_ok") + (r.problems.Any(p => p.code == "later_tools_not_checked") ? " " + T("test_later") : "") : null, r.problems.Where(p => p.Stops)); }, T("test_tip"), "test"); Press(row, T("remove"), () => { var r = Ask("remove", false); ReadyStep(r.Ok ? T("removed") : null, r.problems.Where(p => p.code != "not_saved" && !ForLater(p))); }, T("remove_tip"), "remove");
+                var row = Add(page, "pp-row"); if (c) Press(row, T("preview"), () => { string why = Hidden(); if (why != null) { ReadyStep(null, null, why); return; } Aim(); showChest = true; EditorApplication.EnterPlaymode(); }, T("preview_tip"), "preview").SetEnabled(!old); if (c) Press(row, T("test"), () => { var r = Ask("verify", false); ReadyStep(r.Ok ? T("test_ok") + (r.problems.Any(p => p.code == "later_tools_not_checked") ? " " + T("test_later") : "") : null, r.problems.Where(p => p.Stops)); }, T("test_tip"), "test").SetEnabled(!old); Press(row, T("remove"), () => { var r = Ask("remove", false); ReadyStep(r.Ok ? T("removed") : null, r.problems.Where(p => p.code != "not_saved" && !ForLater(p))); }, T("remove_tip"), "remove");
                 Text(page, T("preview") + ": " + T("preview_tip") + "\n" + T("test") + ": " + T("test_tip") + "\n" + T("remove") + ": " + T("remove_tip"), "pp-small");
             }
             if (a.Ok)

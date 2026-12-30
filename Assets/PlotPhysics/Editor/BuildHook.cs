@@ -108,7 +108,7 @@ namespace NexRush.PlotPhysics
             if (k.remove.Count > 0) line += " Took over from " + k.remove.Count + " PhysBone(s) on this copy.";
             bool touch = s.touch, accepted = s.mobileLossAccepted; UnityEngine.Object.DestroyImmediate(s); var after = BuildLog.Step("count and rank after", () => new Cost(avatar, bits + dials));
             BuildLog.Line("Added", rig.constraints + " constraints, " + (after.physbones - before.physbones + k.remove.Count) + " PhysBones, " + (after.contacts - before.contacts) + " contacts, " + dials + " synced bits"); BuildLog.Line("Before > after", Cost.Text(before, after));
-            var limits = Cost.MobileLimits(before, after, touch, accepted); if (limits != null && limits.code == "mobile_limits_build") throw limits;
+            var limits = Cost.MobileLimits(before, after, touch, accepted, true); if (limits != null && limits.code == "mobile_limits_build") throw limits;
             if (limits != null) BuildLog.Line("Note", "[" + limits.code + "] " + limits.Message);   // for PC nothing is lost, so this upload goes on
             LastLook.Remember(avatar, k); if (choice.clamped) Debug.LogWarning(line, avatar); else Debug.Log(line, avatar);
         }

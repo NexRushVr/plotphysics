@@ -26,7 +26,7 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 
 **Switching to VCC or ALCOM later?** Add the package there. The folder `Assets/PlotPhysics` should then disappear by itself. If it is still there, close Unity and delete it.
 
-**Updated, and the first upload stands still at "Compiling Scripts" for minutes?** Close Unity (in Task Manager if it won't close), delete the folder `Library/Bee` in your project and open it again. Unity makes that folder new; nothing of yours is lost. This can happen once, after updating from 0.1.0-beta.1 in VCC or ALCOM.
+**Updated, and the first upload stands still at "Compiling Scripts" for minutes?** Close Unity (in Task Manager if it won't close), delete the folder `Library/Bee` in your project and open it again. Unity makes that folder new; nothing of yours is lost. This can happen once, after updating from 0.1.0-beta.1 in VCC or ALCOM, or after switching between the `.unitypackage` and VCC or ALCOM, in either direction.
 
 Try it on a copy of your project first.
 
@@ -36,6 +36,8 @@ Try it on a copy of your project first.
 2. Follow the four steps. The window can measure the size for you.
 3. Press **Put it on my avatar**, then **Preview**.
 4. Happy? Save and upload as usual. Not happy? Press **Take it off**.
+
+**Measured again, or changed something later?** Press **Update my avatar** in step 4, then save the scene. Until then your avatar keeps the old values.
 
 [Guide with pictures](GUIDE.md) · Using an AI agent? [AGENTS.md](AGENTS.md)
 
@@ -88,7 +90,7 @@ Typical chest PhysBones move the same whatever the avatar wears and whatever its
 | --- | --- | --- | --- | --- |
 | Simulation (NatuPy) | 12.4 mm | 7.7 mm | 5.3 mm | 3.0 mm |
 | Typical PhysBone settings | 11.8 mm | 11.8 mm | 11.7 mm | 11.7 mm |
-| **PlotPhysics** | 11.0 mm | 7.5 mm | 5.3 mm | 3.3 mm |
+| **PlotPhysics** | 10.9 mm | 7.5 mm | 5.3 mm | 3.3 mm |
 <!-- /numbers -->
 
 Typical settings: rounded values that move like the middle one of 15 avatars' own chest PhysBones. Replayed in Unity, not in a headset.
@@ -109,7 +111,7 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 
 - **Strength** only multiplies the movement. 100% is what the simulation says.
 - **Softness** above 1 was never compared with a detailed simulation.
-- **Sizes in between** are blended from their two neighbours, and can move a little livelier than both. Clothes that switch the support use the nearer size between 1,200 and 1,500 mL, because a blend would shake there.
+- **Sizes in between** are blended from their two neighbours, and can move a little livelier than both.
 - **Sizes above 985 mL** are scaled up from smaller ones. 1,200 mL lies between checked sizes, 1,500 mL was compared with a second simulation, and 1,900 to 3,000 mL are a guess. The window tells you which one you have.
 - **At 985 mL,** the bikini, bra and sports bra settings are scaled up from 744 mL, because NatuPy's own ones hardly differ there.
 - **Max support** is an estimate.
@@ -122,11 +124,12 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 - **Avatars that already have another breast physics add-on:** use only one of them. Such an add-on may do its work only during the upload. PlotPhysics checks for that at the end of the upload and stops it. The window, the preview and **Test the upload** can't see it.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 3,000 mL per side. We found no measurements of people above about 1,030 mL. The match is weakest up to 200 mL, in sports bras from 534 mL up, and in loose tops from about 860 mL up. NatuPy calls its own sports bra results not reliable yet.
-- **Single hops** reach about 86% of the simulation's movement in a loose top and 90 to 101% in the rest, on average over the nine sizes up to 985 mL. In a loose top from 635 mL up it is 80 to 84%.
-- Some dances move more than the simulation, by about 15 to 30%. Too much? Turn the dial down.
-- **From 1,200 mL up with a loose top,** a lively dance can move about twice as much as the simulation (in one test dance 218% at 1,350 mL and 224% at 1,500 mL), and hops reach 79 to 88%. A bikini does the same from about 1,900 mL up. With clothes that switch the support, tight tops move too much there as well. More support or a lower dial calms it.
+- **Single hops** reach about 86% of the simulation's movement in a loose top and 90 to 101% in the rest, on average over the nine sizes up to 985 mL. In a loose top from 635 mL up it is 80 to 84%. Above 985 mL, where we made the targets ourselves, it is 86 to 100%.
+- Up to 985 mL, some dances move more than the simulation, by about 15 to 30%. Too much? Turn the dial down.
+- **Above 985 mL,** a lively test dance reaches 70 to 114% of our targets in a loose top, least at 3,000 mL, and 88 to 123% with more support.
+- **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 1 cm as long as the avatar moves at a steady jog.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
-- After a teleport of 5 m the chest can swing out by up to 75 mm, 138 mm at the softest setting, for up to 1.5 seconds. Above 985 mL it can be 138 and 174 mm, for up to 3 seconds.
+- After a teleport of 5 m the chest can swing out by up to 75 mm, 138 mm at the softest setting, for up to 1.6 seconds. With linked clothes at 985 mL it can be 104 mm. Above 985 mL it can be 140 and 187 mm, for up to 1.7 seconds.
 - Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
