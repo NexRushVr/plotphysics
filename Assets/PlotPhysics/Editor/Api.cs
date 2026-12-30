@@ -36,7 +36,10 @@ namespace NexRush.PlotPhysics
         /// <summary>Takes the component away again. Nothing else was ever changed, so the avatar is as it was.</summary>
         public static string Remove(string json) { return Do("remove", json).ToString(); }
 
-        internal static readonly string[] Commands = { "inspect", "measure", "plan", "apply", "verify", "remove" };
+        /// <summary>Saves a new prefab using the installed settings. No scene changes or uploads.</summary>
+        public static string Bake(string json) { return Do("bake", json).ToString(); }
+
+        internal static readonly string[] Commands = { "inspect", "measure", "plan", "apply", "verify", "remove", "bake" };
 
         /// <summary>avatar: an object that is already known (the window). avatarName, save: from the command line, on top of the JSON.</summary>
         internal static Answer Do(string command, string json, GameObject avatar = null, string avatarName = null, bool save = false)
@@ -46,7 +49,8 @@ namespace NexRush.PlotPhysics
             {
                 var r = Request.Read(json); if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Problem("play_mode"); if (Twice.Found) throw new Problem("installed_twice");
                 var d = Find(avatar, avatarName ?? r.avatar); a.body.Add("avatar", About(d.gameObject));
-                var scene = d.gameObject.scene; bool keep = save || r.save; var missing = command == "measure" || command == "verify" ? null : SceneFile.Warning(scene); if (missing != null) a.problems.Add(missing);
+                if (command != "remove" && FinishedCopy.IsMarked(d.gameObject)) throw new Problem("finished_copy");
+                var scene = d.gameObject.scene; bool keep = save || r.save; var missing = command == "measure" || command == "verify" || command == "bake" ? null : SceneFile.Warning(scene); if (missing != null) a.problems.Add(missing);
                 switch (command)
                 {
                     case "inspect": Look(a, d, r); break;
@@ -54,6 +58,12 @@ namespace NexRush.PlotPhysics
                     case "plan": Prepare(a, d, r); break;
                     case "apply": Prepare(a, d, r); if (a.Ok && keep && (Changes(a).Length > 0 || scene.isDirty)) Guard(a, missing, r); if (a.Ok) Write(a, d, r); break;
                     case "verify": Check(a, d, r); break;
+                    case "bake":
+                        if (keep || r.hasRecipe || r.hasOptions) throw Problem.With("wrong_use", "bake uses the installed settings and does not save the scene.");
+                        a.body.Add("finished_prefab", FinishedCopy.Save(d.gameObject, r.finishedFolder, r.adult, out var dependencies));
+                        a.body.Add("dependencies_outside_folder", dependencies);
+                        if (dependencies.Any(p => p.StartsWith("Assets/"))) a.problems.Add(new Problem("finished_dependencies"));
+                        break;
                     case "remove": if (keep && (d.GetComponentInChildren<PlotPhysics>(true) || d.GetComponentInChildren<BetterWeights>(true) || scene.isDirty)) Guard(a, missing, r); Clear(a, d); break;
                     default: throw Problem.With("wrong_use", "unknown command \"" + command + "\".");
                 }

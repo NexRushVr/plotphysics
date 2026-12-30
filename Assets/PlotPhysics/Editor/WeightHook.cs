@@ -40,12 +40,13 @@ namespace NexRush.PlotPhysics
         /// <summary>Whether this step makes what the main tool misses on this avatar: chest bones, or skin that follows them.</summary>
         internal static bool Makes(PlotPhysics s, BuildError e) { var b = s.GetComponent<BetterWeights>(); return b && (e.code == "bones_not_found" && b.addBones || e.code == "bones_without_skin" && (b.amount > 0 || b.paint && b.paint.Any)); }
 
-        public static bool TryBuild(GameObject avatar)
+        public static bool TryBuild(GameObject avatar, string destination = null)
         {
             var b = avatar.GetComponentInChildren<BetterWeights>(true); if (!b) return true; var clock = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                var s = avatar.GetComponent<PlotPhysics>(); if (b.Active && s) { var m = Read(s, b); Change(s, m, Keep); string text = said[avatar.GetInstanceID()] = "new weights on " + string.Join(", ", m.parts.Where(p => p.changed > 0).Select(p => p.Name)) + ", amount " + Mathf.RoundToInt(100 * b.amount) + "%" + (m.bones == null ? ", chest bones added" : "") + (b.paint && b.paint.Any ? ", with brush strokes" : "") + ", " + clock.ElapsedMilliseconds + " ms"; Debug.Log("[" + ToolInfo.Name + "] " + avatar.name + ": " + text + ".", avatar); foreach (var x in m.paintLost) Debug.LogWarning("[" + ToolInfo.Name + "] " + Lost(x), avatar); }
+                var s = avatar.GetComponent<PlotPhysics>(); if (s && FinishedCopy.IsMarked(avatar)) throw new BuildError(new Problem("finished_copy").Message, "finished_copy");
+                if (b.Active && s) { var m = Read(s, b); Change(s, m, mesh => Keep(mesh, destination)); string text = said[avatar.GetInstanceID()] = "new weights on " + string.Join(", ", m.parts.Where(p => p.changed > 0).Select(p => p.Name)) + ", amount " + Mathf.RoundToInt(100 * b.amount) + "%" + (m.bones == null ? ", chest bones added" : "") + (b.paint && b.paint.Any ? ", with brush strokes" : "") + ", " + clock.ElapsedMilliseconds + " ms"; Debug.Log("[" + ToolInfo.Name + "] " + avatar.name + ": " + text + ".", avatar); foreach (var x in m.paintLost) Debug.LogWarning("[" + ToolInfo.Name + "] " + Lost(x), avatar); }
                 UnityEngine.Object.DestroyImmediate(b); return true;
             }
             catch (BuildError e)
@@ -53,7 +54,7 @@ namespace NexRush.PlotPhysics
                 if (e.code != WeightMaker.CutAway) Builder.Failed(avatar, Problems.From(e)); else { said[avatar.GetInstanceID()] = "nothing changed, the body is cut away under the clothes"; Debug.LogWarning("[" + ToolInfo.Name + "] " + avatar.name + ": " + e.Message, avatar); UnityEngine.Object.DestroyImmediate(b); return true; }
             }
             catch (Exception e) { Debug.LogException(e, avatar); Builder.Failed(avatar, Problem.With("weights_failed", e.GetType().Name + ": " + e.Message)); }
-            if (!Application.isPlaying) DeleteAll(); return false;
+            if (!Application.isPlaying && destination == null) DeleteAll(); return false;
         }
         public static string Lost(string mesh) { return WeightText.In(false, "lost", mesh); }
 
@@ -73,9 +74,11 @@ namespace NexRush.PlotPhysics
             if (!m.rig.target[0]) m.AddBones(); m.Apply(keep); if (m.bones == null) return; Skeleton.Remember(m.bones); if (s.extraBones.Count > 0) return;
             s.leftBone = m.bones.main[0]; s.rightBone = m.bones.main[1]; foreach (var side in m.bones.outputs) foreach (var o in side) s.extraBones.Add(new OutputBone { bone = o.bone, follow = o.Part(s.support) });
         }
-        static void Keep(Mesh m)
+        static void Keep(Mesh m, string destination)
         {
-            if (Application.isPlaying) return; if (!AssetDatabase.IsValidFolder(Temp)) AssetDatabase.CreateFolder("Assets", Path.GetFileName(Temp)); AssetDatabase.CreateAsset(m, Temp + "/" + Guid.NewGuid().ToString("N") + ".asset");
+            if (Application.isPlaying) return;
+            if (destination != null) { AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(destination + "/Mesh.asset")); return; }
+            if (!AssetDatabase.IsValidFolder(Temp)) AssetDatabase.CreateFolder("Assets", Path.GetFileName(Temp)); AssetDatabase.CreateAsset(m, Temp + "/" + Guid.NewGuid().ToString("N") + ".asset");
         }
     }
 

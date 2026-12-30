@@ -13,6 +13,7 @@
         "adult_confirmed": {"type": ["boolean", "null"], "description": "A person's statement that this character is an adult. Needed as true for measure, plan and apply. Ask the person. Never fill it in yourself."},
         "recipe": {"anyOf": [{"$ref": "#/$defs/recipe"}, {"type": "null"}]},
         "options": {"anyOf": [{"$ref": "#/$defs/options"}, {"type": "null"}]},
+        "finished_folder": {"type": ["string", "null"], "description": "bake: new folder under Assets. If omitted, chooses a free name."},
         "save_scene": {"type": ["boolean", "null"], "description": "Save the scene after apply or remove. Same as -ppSave. The old scene file is copied first, see scene_backup."},
         "save_with_missing_parts": {"type": ["boolean", "null"], "description": "Save although scripts or prefabs of this scene are missing from the project. Unity can then lose their data, also on other avatars. Only if the person accepts that. Without it such a save is refused with save_would_lose_data."}
       }
@@ -83,6 +84,8 @@
         "ok": {"type": "boolean", "description": "True when no problem has the severity error."},
         "changed": {"type": "boolean", "description": "True when this call changed the avatar in the open scene."},
         "saved": {"type": "boolean", "description": "True when this call wrote the scene file."},
+        "finished_prefab": {"type": "string", "description": "bake: the prefab path in the project."},
+        "dependencies_outside_folder": {"type": "array", "items": {"type": "string"}, "description": "bake: paths also listed in Dependencies.txt."},
         "scene_backup": {"type": "string", "description": "apply, remove: the copy of the scene file from before the save, seen from the project folder. The last five of each scene are kept."},
         "problems": {"type": "array", "items": {"$ref": "#/$defs/problem"}},
         "avatar": {"type": "object", "required": ["name", "path", "scene", "id"], "properties": {"id": {"type": ["string", "null"]}}},

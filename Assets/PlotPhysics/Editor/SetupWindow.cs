@@ -294,6 +294,12 @@ namespace NexRush.PlotPhysics
             if (avatar.GetComponentInChildren<PlotPhysics>(true))
             {
                 var row = Add(page, "pp-row"); if (c) Press(row, T("preview"), () => { string why = Hidden(); if (why != null) { ReadyStep(null, null, why); return; } Aim(); showChest = true; EditorApplication.EnterPlaymode(); }, T("preview_tip"), "preview").SetEnabled(!old); if (c) Press(row, T("test"), () => { var r = Ask("verify", false); ReadyStep(r.Ok ? T("test_ok") + (r.problems.Any(p => p.code == "later_tools_not_checked") ? " " + T("test_later") : "") : null, r.problems.Where(p => p.Stops)); }, T("test_tip"), "test").SetEnabled(!old); Press(row, T("remove"), () => { var r = Ask("remove", false); ReadyStep(r.Ok ? T("removed") : null, r.problems.Where(p => p.code != "not_saved" && !ForLater(p))); }, T("remove_tip"), "remove");
+                if (c && !FinishedCopy.IsMarked(avatar))
+                {
+                    Text(page, T("finished_explain"), "pp-small");
+                    if (!RigBuilder.CanSmooth) Text(page, new Problem("finished_sdk_old", FinishedCopy.MinimumSdk).Sentence(japanese), "pp-small");
+                    Press(page, T("finished_save"), SaveFinished, null, "save_finished").SetEnabled(same && RigBuilder.CanSmooth);
+                }
                 Text(page, T("preview") + ": " + T("preview_tip") + "\n" + T("test") + ": " + T("test_tip") + "\n" + T("remove") + ": " + T("remove_tip"), "pp-small");
             }
             if (a.Ok)
@@ -302,6 +308,24 @@ namespace NexRush.PlotPhysics
                 Text(f, T("cost"), "pp-group"); var k = (JsonObject)a.body["cost"]; Line(f, "", T("before"), T("after")); Line(f, T("c_constraints"), k["constraints_before"], k["constraints_after"]); Line(f, T("c_physbones"), k["physbones_before"], k["physbones_after"]); if (!Equals(k["contacts_after"], 0)) Line(f, T("c_contacts"), k["contacts_before"], k["contacts_after"]); Line(f, T("c_bits", k["synced_bits_max"]), k["synced_bits_before"], k["synced_bits_after"]); Line(f, T("c_pc"), Rank(k["rank_pc_before"]), Rank(k["rank_pc_after"])); Line(f, T("c_android"), Rank(k["rank_android_before"]), Rank(k["rank_android_after"])); Text(f, T("rank_tip"), "pp-small"); foreach (var x in a.problems.Where(p => p.code == "mobile_limits_before" || p.code == "mobile_limits_accepted")) Text(f, x.Sentence(japanese), "pp-small").name = x.code;
             }
             Wrong("ready_wrong");
+        }
+
+        void SaveFinished()
+        {
+            if (!Here()) return;
+            string parent = EditorUtility.OpenFolderPanel(T("finished_parent"), Application.dataPath, "");
+            if (parent == "") return;
+            var proposed = FinishedCopy.Suggest(avatar, parent);
+            string folder;
+            try { folder = FinishedCopy.Destination(proposed); }
+            catch (Problem p) { ReadyStep(null, new[] { p }); return; }
+
+            if (!EditorUtility.DisplayDialog(T("finished_save"),
+                T("finished_warning") + "\n\n" + folder, T("adult"), T("finished_cancel"))) return;
+            var request = new JsonObject { { "schema", Api.Schema }, { "adult_confirmed", true }, { "finished_folder", folder } };
+            var answer = Api.Do("bake", request.ToString(), avatar);
+            if (answer.Ok) EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath((string)answer.body["finished_prefab"]));
+            ReadyStep(answer.Ok ? T("finished_saved", answer.body["finished_prefab"]) : null, answer.problems);
         }
 
         static readonly string[] Ranks = { "Excellent", "Good", "Medium", "Poor", "VeryPoor" };

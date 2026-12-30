@@ -120,6 +120,16 @@ While one of these garments is on, its support counts instead, also if it is sof
 
 **Changed your mind?** Go back, change it, and press **Update my avatar**. As long as the window says "Not on your avatar yet", your avatar has the old values. Or press **Take it off**: your avatar is then as it was before.
 
+## Save a finished copy
+
+![Save a finished copy in step 4](docs/images/guide-4-finished.png)
+
+For outfit support and updates, ask buyers to install PlotPhysics through VCC or ALCOM. To offer a prefab they can use without the tool, apply your settings and press **Save a finished copy** in step 4. Choose a parent folder under Assets and confirm that the character is an adult. Both projects need VRChat SDK 3.10.6 or newer.
+
+Include the new folder, including its licence and notices, along with the avatar assets in **Dependencies.txt**. The buyer can use the **PlotPhysics** dial in the Expressions menu if you kept it on. An outfit added later with its own chest PhysBones swings on its own.
+
+Later PlotPhysics fixes reach the original setup through updates. To pass a fix on to buyers, update PlotPhysics and save a fresh copy. Save again after any change to the body, bones, FX, menu or parameters. Save each PC or Android version separately. Every save creates a new prefab. Changes a buyer made to an older copy stay there and must be made again on the new copy.
+
 ## Skin weights
 
 Skin weights say how far the skin follows each bone. Step 1 checks those of the chest and tells you what it thinks. It only looks.

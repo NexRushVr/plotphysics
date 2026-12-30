@@ -2,6 +2,11 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.2.0-beta.4
+
+- **Save a finished copy** in step 4 exports a prefab that works without PlotPhysics. It uses VRChat SDK 3.10.6 or newer and saves to a new folder with notices and a dependency list. For outfit support and future fixes, install PlotPhysics from VCC or ALCOM.
+- ステップ 4 の **完成コピーを保存** で PlotPhysics なしで使えるプレハブを作れます。VRChat SDK 3.10.6 以降が必要です。注意書きと依存ファイルの一覧も新しいフォルダーに保存されます。衣装への対応や今後の修正を受け取るには、VCC または ALCOM から PlotPhysics を導入してください。
+
 ## 0.2.0-beta.3
 
 A small update for avatars whose chest has **two bones in the same place** on each side. **Did the tool say "Several bones could be the breast"? Or does your avatar have two such bones, and the tip of the chest hardly moved? Then update and upload your avatar again.** Everybody else can skip this one: with one bone per side, or with bones in a row, your chest moves as in 0.2.0-beta.2. This was tested in Unity, not in a headset.

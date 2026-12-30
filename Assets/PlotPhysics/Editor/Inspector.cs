@@ -80,6 +80,7 @@ namespace NexRush.PlotPhysics
         void Look(PlotPhysics s)
         {
             found = null; preset = null; problem = null; made = false;
+            if (FinishedCopy.IsMarked(s.gameObject)) { problem = new BuildError(new Problem("finished_copy").Sentence(SetupText.Japanese), "finished_copy"); return; }
             try { preset = Presets.Pick(s.sizeMl, s.support, s.softness, s.damping); } catch (BuildError e) { problem = e; }
             try { found = Skeleton.Read(s); } catch (BuildError e) { if (WeightBuilder.Makes(s, e)) made = true; else problem = e; }
             if (!s.adultConfirmed) { if (problem == null) problem = new BuildError(Builder.Adult, "adult_not_confirmed"); return; }

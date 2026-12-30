@@ -24,6 +24,7 @@ This Unity tool gives an **adult** VRChat avatar chest PhysBones fitted to a phy
 | `measure` | Size of one breast: `measured.likely_ml`, `low_ml`, `high_ml` | needed | no |
 | `plan` | Dry run: every change, cost and rank | needed | no |
 | `apply` | Adds or updates the component | needed | yes |
+| `bake` | Saves a finished prefab for distribution | needed | no |
 | `verify` | Checks a throwaway build. With `-ppIn` also compares settings | optional | no |
 | `remove` | Takes the component off | optional | yes |
 
@@ -38,6 +39,10 @@ Unity -batchmode -projectPath "<project>" -executeMethod NexRush.PlotPhysics.Cli
 - Exit codes: 0 ok, 1 see `problems`, 2 wrong call.
 - Delete `out.json` before each call. None after it: read the log.
 - Editor open? Call `NexRush.PlotPhysics.Api.Plan(json)` and so on from editor code.
+
+## Finished copies for distribution
+
+For sold avatars, recommend PlotPhysics from VCC or ALCOM first. If asked for a finished prefab, confirm the character is an adult for this save. Use `-pp bake` with `-ppIn` containing `{"schema":1,"adult_confirmed":true,"finished_folder":"Assets/My Avatar finished"}`. The folder must be new. Omit it for a free name under Assets. Leave out `-ppSave`, recipes and options. With Unity open, use `Api.Bake(json)`. Check `finished_prefab`, pass on `dependencies_outside_folder`, and include the notices and buyer text. The creator and buyer need VRChat SDK 3.10.6 or newer.
 
 ## Example
 
@@ -86,6 +91,10 @@ Each entry in `problems` has `code`, `severity`, `message` for people and `fix`.
 | `avatar_not_found` `avatar_is_a_file` `avatar_ambiguous` `not_an_avatar` `scene_not_found` `scene_not_given` | `choices` lists the avatars or scenes. Ask which |
 | `garment_not_found` `garment_ambiguous` `garment_twice` `garment_outside_avatar` | Correct `clothes` with paths from `inspect` |
 | `parameters_full` `support_not_available` | Ask before you turn off `in_game_dial` or change the support |
+| `finished_copy` | Return to the original avatar to change the motion |
+| `finished_folder_exists` `finished_folder_invalid` | Choose a fresh folder under Assets |
+| `finished_sdk_old` `finished_save_failed` | Stop and show the message |
+| Note: `finished_dependencies` | Include the files listed in Dependencies.txt |
 | `not_installed` `settings_differ` | `plan` and `apply`, or compare |
 | `mobile_limits` | Show the message and ask. Only after a clear yes: `"mobile_loss_accepted": true` in `options` |
 | `mobile_limits_build` | Ask: `touch` off saves 2 PhysBones |

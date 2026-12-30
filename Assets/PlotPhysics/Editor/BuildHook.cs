@@ -56,13 +56,13 @@ namespace NexRush.PlotPhysics
         internal static Action<GameObject, Problem> Stopped = (avatar, problem) => { };
 
         /// <summary>False stops the upload. The reason is in the console and, before that, in the inspector.</summary>
-        public static bool TryBuild(GameObject avatar)
+        public static bool TryBuild(GameObject avatar, string destination = null)
         {
             var all = avatar.GetComponentsInChildren<PlotPhysics>(true); if (all.Length == 0) return true; BuildLog.Avatar(); var clock = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 if (all.Length > 1) throw new BuildError("There are " + all.Length + " " + ToolInfo.Name + " components on this avatar. Keep one, on the root object.", "several_components");
-                Build(avatar, all[0]); BuildLog.Line("Result", "done in " + clock.ElapsedMilliseconds + " ms. Other build tools work on this copy after this step."); return true;
+                Build(avatar, all[0], destination); BuildLog.Line("Result", "done in " + clock.ElapsedMilliseconds + " ms. Other build tools work on this copy after this step."); return true;
             }
             catch (BuildError e) { BuildLog.Error(e.code, e.Message); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + e.Message + " " + BuildLog.Hint, avatar); Tell(avatar, Problems.From(e)); }
             catch (Problem p) { Failed(avatar, p); }
@@ -81,6 +81,7 @@ namespace NexRush.PlotPhysics
         /// <summary>All reasons not to build, in the order a user should fix them. Reads only. Null if chest bones, or skin on them, are only made during the upload.</summary>
         public static Skeleton Check(PlotPhysics s)
         {
+            if (FinishedCopy.IsMarked(s.gameObject)) throw new Problem("finished_copy");
             if (!s.adultConfirmed) throw new BuildError(Adult, "adult_not_confirmed");
             if (!(s.sizeMl > 0) || !(s.strength >= 0) || !(s.sideScale >= 0) || !(s.forwardScale >= 0) || !(s.softness > 0) || !(s.damping > 0)) throw new BuildError("Size, softness and damping must be above zero, and the strengths cannot be negative.", "value_out_of_range");
             CheckSdk(); Skeleton k = null; try { k = Skeleton.Read(s); k.NeedSkin(); } catch (BuildError e) { if (!WeightBuilder.Makes(s, e)) throw; k = null; } Clothes.Check(s); return k;
@@ -92,7 +93,7 @@ namespace NexRush.PlotPhysics
         internal static Func<BuildTarget> Target = () => EditorUserBuildSettings.activeBuildTarget;
         public const string Adult = "Tick the box that confirms this character is an adult. The motion data describes adult bodies and may only be used on adult characters.";
 
-        static void Build(GameObject avatar, PlotPhysics s)
+        static void Build(GameObject avatar, PlotPhysics s, string destination)
         {
             var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); BuildLog.Line("Better weights", WeightBuilder.Said(avatar)); var k = BuildLog.Step("find the bones", () => Check(s) ?? Skeleton.Read(s)); BuildLog.Found(s, k);
             var choice = BuildLog.Step("pick the motion", () => Presets.Pick(s.sizeMl, s.support, s.softness, s.damping)); BuildLog.Line("Motion", choice.text);
@@ -101,7 +102,7 @@ namespace NexRush.PlotPhysics
             if (k.Rivals != null) Debug.LogWarning("[" + ToolInfo.Name + "] " + avatar.name + ": " + k.Rivals, avatar);
             int bits = Expressions.Used(d), dials = Expressions.Bits(s); var before = BuildLog.Step("count and rank before", () => new Cost(avatar, bits));
             LastLook.Before(avatar); var rig = new RigBuilder(k, s, choice); BuildLog.Step("build the rig", rig.Build);
-            if (rig.drives.Count > 0) { BuildLog.Step("dial and clothes", () => Expressions.Add(s, choice.SoftnessDial, d, rig.drives, new TempFolder(avatar.name))); BuildLog.Line("Write Defaults", Expressions.Counted); }
+            if (rig.drives.Count > 0) { BuildLog.Step("dial and clothes", () => Expressions.Add(s, choice.SoftnessDial, d, rig.drives, new TempFolder(destination))); BuildLog.Line("Write Defaults", Expressions.Counted); }
             string line = "[" + ToolInfo.Name + "] " + avatar.name + ": " + (rig.live == null ? choice.text : choice.text.Replace(", " + Presets.Label(s.support), ", " + Presets.Label(s.support) + " when nothing linked is worn")) + " Moves " + k.main[0].name + " and " + k.main[1].name + ". Body height " + k.height.ToString("0.00") + " m. " + rig.constraints + " constraints.";
             if (rig.live != null) line += " Support changes with " + Clothes.Used(s).Count + " garment(s).";
             if (s.touch && k.ShortTouch != null) line += " " + k.ShortTouch;

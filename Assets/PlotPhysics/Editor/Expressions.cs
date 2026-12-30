@@ -161,8 +161,9 @@ namespace NexRush.PlotPhysics
     {
         public const string Root = "Assets/_" + ToolInfo.Id + "Temp";
         readonly string path;
-        public TempFolder(string avatar)
+        public TempFolder(string destination = null)
         {
+            if (destination != null) { path = destination; return; }
             if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets", Root.Substring("Assets/".Length));
             path = Root + "/" + Guid.NewGuid().ToString("N"); AssetDatabase.CreateFolder(Root, path.Substring(Root.Length + 1));
         }

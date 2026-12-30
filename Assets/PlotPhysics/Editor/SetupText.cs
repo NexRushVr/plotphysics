@@ -22,6 +22,12 @@ namespace NexRush.PlotPhysics
         public static readonly Dictionary<string, string[]> All = new Dictionary<string, string[]>
         {
             { "title", new[] { "Set up my avatar", "アバターの設定" } },
+            { "finished_save", new[] { "Save a finished copy", "完成コピーを保存" } },
+            { "finished_explain", new[] { "Save a new prefab that buyers can use without PlotPhysics.", "購入者が PlotPhysics なしで使える新しいプレハブを保存します。" } },
+            { "finished_parent", new[] { "Choose where to create the finished folder", "完成コピーのフォルダーを作る場所を選択" } },
+            { "finished_cancel", new[] { "Cancel", "キャンセル" } },
+            { "finished_saved", new[] { "Saved {0}", "{0} を保存しました。" } },
+            { "finished_warning", new[] { "Save again if the body, bones, FX, menu or parameters change. Include external avatar files listed in Dependencies.txt.", "体、ボーン、FX、メニュー、パラメーターを変更したらもう一度保存してください。Dependencies.txt に記載された外部ファイルも含めてください。" } },
             { "intro", new[] { "Gives the chest of an adult avatar realistic motion, in four steps. Nothing is changed before step 4.", "成人アバターの胸に自然な動きを付けます。全部で 4 ステップです。ステップ 4 までは何も変わりません。" } },
             { "avatar", new[] { "Avatar", "アバター" } },
             { "avatar_tip", new[] { "Your avatar in the open scene. It is the object that has the VRC Avatar Descriptor.", "開いているシーンのアバターです。VRC Avatar Descriptor が付いているオブジェクトを選びます。" } },
