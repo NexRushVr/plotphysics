@@ -8,12 +8,12 @@ namespace NexRush.PlotPhysics
 {
     // The file format: see tools/make_presets.py in the repository. Matrices are row by row, in body axes: x = left, y = up, z = forward.
     [Serializable] internal class PresetFile { public int version; public float body_height_m, lever_m, arm_slow_s, arm_smooth_s; public string source; public PresetCase[] cases; }
-    [Serializable] internal class PresetCase { public float size_ml, arm_soft; public string support; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
+    [Serializable] internal class PresetCase { public float size_ml, arm_soft; public string support, basis; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
     [Serializable] internal class PresetBone { public float[] root, direction, limit_rotation; public float length, pull, spring, angle, stretch, squish; }
     [Serializable] internal class PresetReadout { public float softness; public float[] bone, upright, arm; }
 
     // live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
-    [Serializable] internal class LiveFile { public int version; public float[] softness; public LiveSize[] sizes; }
+    [Serializable] internal class LiveFile { public int version; public float[] softness, nearest_between; public LiveSize[] sizes; }
     [Serializable] internal class LiveSize { public float size_ml; public PresetBone bone; public float[] shapes_bone, shapes_upright, shapes_arm, weights; }
 
     /// <summary>Settings for an avatar whose support changes while it is worn.</summary>
@@ -31,9 +31,9 @@ namespace NexRush.PlotPhysics
     /// <summary>How a breast with a root bone and a main bone shares the movement. The main bone gets all of it, the root bone 1 - a * c.</summary>
     [Serializable] internal class BoneRule
     {
-        [Serializable] public class PerSupport { public float none, bikini, bra, sports; }
+        [Serializable] public class PerSupport { public float none, bikini, bra, sports, max; }
         public int version; public PerSupport a; public float smallest, ignore_c_below;
-        public float Root(Support s, float c) { return Mathf.Clamp(1 - new[] { a.none, a.bikini, a.bra, a.sports }[(int)s] * c, smallest, 1); }
+        public float Root(Support s, float c) { return Mathf.Clamp(1 - new[] { a.none, a.bikini, a.bra, a.sports, a.max }[(int)s] * c, smallest, 1); }
     }
 
     /// <summary>The settings that will really be used, and in words how they relate to what was asked for.</summary>
@@ -60,7 +60,7 @@ namespace NexRush.PlotPhysics
         const string FileGuid = "c4e57a0170c84f0ab1d5b6f0c3a7e201";   // found by GUID, so the folder may sit in Assets or in Packages
         const string BonesGuid = "7a2d5f1f4c1e4b7a9d0c3e8b6f2a9c14";
         const string LiveGuid = "3f6c9b2e8d174a5cb0e1a7d4c52f8b96";
-        public static readonly string[] Keys = { "none", "bikini", "bra", "sports" };
+        public static readonly string[] Keys = { "none", "bikini", "bra", "sports", "max" };
         static PresetFile cached; static Hash128 cachedHash;
 
         static T Read<T>(string guid) where T : class
@@ -84,7 +84,20 @@ namespace NexRush.PlotPhysics
             cachedHash = hash; return cached = f;
         }
 
-        public static string Label(Support s) { return new[] { "no bra", "bikini", "bra", "sports bra" }[(int)s]; }
+        /// <summary>All sizes in the file, mL per side, small to big. The one list for the window, the measurement and its texts.</summary>
+        public static double[] Sizes() { return Load().cases.Select(c => Math.Round((double)c.size_ml, 2)).Distinct().OrderBy(v => v).ToArray(); }
+        /// <summary>What stands behind a size: "" = fitted to the simulation, "between" = scaled up, between two checked sizes, "extended" = scaled up and compared with a second simulation, "guess" = scaled up only. For a size in between, the weaker of its two neighbours.</summary>
+        public static string Basis(float sizeMl)
+        {
+            var all = Load().cases; float v = Mathf.Clamp(sizeMl, all.Min(c => c.size_ml), all.Max(c => c.size_ml)); string above = Of(all.Where(c => c.size_ml >= v / 1.001f).OrderBy(c => c.size_ml).First()), below = Of(all.Where(c => c.size_ml <= v * 1.001f).OrderBy(c => c.size_ml).Last());
+            return Array.IndexOf(Trust, above) > Array.IndexOf(Trust, below) ? above : below;
+        }
+        static string Of(PresetCase c) { return c.basis ?? ""; }
+        /// <summary>From sure to unsure.</summary>
+        static readonly string[] Trust = { "", "between", "extended", "guess" };
+        /// <summary>The biggest size that is fitted to the simulation itself.</summary>
+        public static double Fitted() { return Math.Round((double)Load().cases.Where(c => Of(c) == "").Max(c => c.size_ml), 2); }
+        public static string Label(Support s) { return new[] { "no bra", "bikini", "bra", "sports bra", "max support (estimate)" }[(int)s]; }
         static string Ml(float v) { return v.ToString("0") + " mL"; }
 
         /// <summary>
@@ -111,12 +124,13 @@ namespace NexRush.PlotPhysics
             return r;
         }
 
-        /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included.</summary>
+        /// <summary>The same for an avatar whose support changes while it is worn: size blended in the same way, every support included. Between the two sizes in nearest_between a blend would shake, so there the nearer one is used.</summary>
         public static LiveChoice PickLive(float sizeMl)
         {
             var f = Read<LiveFile>(LiveGuid); if (f == null || f.version != 1 || f.sizes == null || f.sizes.Length == 0) throw new BuildError("The clothing file cannot be read by this version of " + ToolInfo.Name + ".", "install_broken");
             var row = f.sizes.OrderBy(c => c.size_ml).ToArray(); float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
             if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b; double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
+            if (f.nearest_between != null && f.nearest_between.Length == 2 && a.size_ml >= f.nearest_between[0] && b.size_ml <= f.nearest_between[1]) { if (t < 0.5) b = a; else a = b; t = 0; }
             Func<float[], int, float[][]> cut = (x, n) => Enumerable.Range(0, x.Length / n).Select(i => x.Skip(i * n).Take(n).ToArray()).ToArray();
             return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t) };
         }

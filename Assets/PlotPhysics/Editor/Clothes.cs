@@ -37,10 +37,12 @@ namespace NexRush.PlotPhysics
         // All of them sit at the same hidden place, whatever the garment hangs on.
         static void Set(ContactBase c, Support level, Transform place) { c.rootTransform = place; c.shapeType = ContactBase.ShapeType.Sphere; c.radius = 0.05f; c.collisionTags = new List<string> { Parameter(level) }; }
 
-        static readonly Regex Loose = new Regex("jacket|coat|hoodie|sweater|cardigan|blazer|パーカー|ジャケット|コート|セーター|カーディガン", RegexOptions.IgnoreCase), Sports = new Regex("sport|gym|athlet", RegexOptions.IgnoreCase),
-            Bikini = new Regex("bikini|swim|水着|body[ _-]?suit|leotard|unitard|cat[ _-]?suit|tank|crop|tube[ _-]?top|ボディスーツ|レオタード|タンクトップ", RegexOptions.IgnoreCase), Bra = new Regex("(^|[^a-z])bra([^a-z]|$)|Bra(?![a-z])|(?i:bralette|corset|bustier|lingerie)|ブラ", RegexOptions.None);
+        static readonly Regex Loose = new Regex("jacket|coat|hoodie|sweater|cardigan|blazer|パーカー|ジャケット|コート|セーター|カーディガン", RegexOptions.IgnoreCase), Sports = new Regex("sport|gym|athlet|compression|binder|shape[ _-]?wear|コンプレッション|補正下着|ナベシャツ", RegexOptions.IgnoreCase),
+            // Closed swimsuits hold like a bra. "One-piece" alone is not enough: in Japanese names that is a dress. "Swim" alone can be a bikini.
+            Closed = new Regex("swim[ _-]?suit|leotard|one[ _-]?piece.*swim|swim.*one[ _-]?piece|レオタード|競泳|ワンピース.*水着|水着.*ワンピース", RegexOptions.IgnoreCase), Named = new Regex("bikini|ビキニ", RegexOptions.IgnoreCase),
+            Bikini = new Regex("swim|水着|body[ _-]?suit|unitard|cat[ _-]?suit|tank|crop|tube[ _-]?top|ボディスーツ|タンクトップ", RegexOptions.IgnoreCase), Bra = new Regex("(^|[^a-z])bra([^a-z]|$)|Bra(?![a-z])|(?i:bralette|corset|bustier|lingerie)|ブラ", RegexOptions.None);
         /// <summary>Garments that cover the breast, with a support guessed from the name. Only ever a guess: the user corrects it. None means that the name says nothing, or that it hangs loose.</summary>
         public static List<Garment> Suggest(Skeleton k) { return k.Covering().Select(r => new Garment { item = r.gameObject, support = Guess(r.name) }).ToList(); }
-        public static Support Guess(string name) { return Loose.IsMatch(name) ? Support.None : Sports.IsMatch(name) ? Support.Sports : Bikini.IsMatch(name) ? Support.Bikini : Bra.IsMatch(name) ? Support.Bra : Support.None; }
+        public static Support Guess(string name) { return Loose.IsMatch(name) ? Support.None : Sports.IsMatch(name) ? Support.Sports : Named.IsMatch(name) ? Support.Bikini : Closed.IsMatch(name) ? Support.Bra : Bikini.IsMatch(name) ? Support.Bikini : Bra.IsMatch(name) ? Support.Bra : Support.None; }
     }
 }

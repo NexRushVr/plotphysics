@@ -10,7 +10,7 @@ namespace NexRush.PlotPhysics
     /// </summary>
     internal static class ChestShape
     {
-        /// <summary>The nine tested sizes, mL per side.</summary>
+        /// <summary>The nine shapes measuring is calibrated with, mL per side. Which sizes have settings is another question, see Presets.Sizes.</summary>
         public static readonly double[] Sizes = { 100, 200, 300, 400, 534.21, 635.07, 743.54, 859.93, 984.55 };
         public const int Points = 19, Tip = 14;                                      // rows from top to bottom, inner to outer: T1-2, U1-5, M1-5, N1-5, B2-3. N3 is the tip
 
@@ -84,11 +84,6 @@ namespace NexRush.PlotPhysics
             t = Math.Log(ml / Sizes[i]) / Math.Log(Sizes[i + 1] / Sizes[i]);
         }
 
-        /// <summary>The tested size closest to this one, as a ratio.</summary>
-        public static int NearestSize(double ml)
-        {
-            int b = 0; for (int i = 1; i < Sizes.Length; i++) if (Math.Abs(Math.Log(ml / Sizes[i])) < Math.Abs(Math.Log(ml / Sizes[b]))) b = i; return b;
-        }
         // ---- the surface through the 19 points
 
         // The torso under it, our own dress form: height, half width, depth in front and behind, metres.

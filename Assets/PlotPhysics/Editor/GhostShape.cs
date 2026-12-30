@@ -22,13 +22,18 @@ namespace NexRush.PlotPhysics
 
         public GhostShape(double ml, double trunk)
         {
-            width = trunk; double shape, depth; ChestVolume.ShapeFor(ml, trunk, out shape, out depth); var b = new ChestShape.Breast(shape);
+            double last = ChestShape.Sizes[ChestShape.Sizes.Length - 1], over = Math.Max(1, ml / last), flat = 0, round = 0, known = 0, wide = Math.Pow(over, 1 / 6.0);   // over: how many times bigger than the biggest known shape
+            width = trunk; double shape, depth; ChestVolume.ShapeFor(Math.Min(ml, last), trunk, out shape, out depth); var b = new ChestShape.Breast(shape);
             for (int j = 0; j < NY; j++) for (int i = 0; i < NA; i++)
             {
-                int c = j * NA + i; double w = ChestShape.WallRadius(Angle(i), Height(j)), d = Math.Max(0, b.Radius(Angle(i), Height(j)) - w) * depth; wall[c] = w; skin[c] = w + d; tip = Math.Max(tip, (w + d) * Math.Cos(Angle(i)));
+                int c = j * NA + i; double w = ChestShape.WallRadius(Angle(i), Height(j)), d = Deep(b, Angle(i) / wide, Height(j) / wide) * depth; if (over > 1) { double e = Deep(b, Angle(i), Height(j)) * depth; known += w * e + e * e / 2; } wall[c] = w; skin[c] = w + d; flat += w * d; round += d * d / 2;
             }
+            // Bigger than all known shapes: the biggest one, somewhat wider and higher. The depth is then set so that the volume fits the number
+            double deeper = over > 1 ? (Math.Sqrt(flat * flat + 4 * round * known * over) - flat) / (2 * round) : 1; if (over > 1) for (int c = 0; c < skin.Length; c++) skin[c] = wall[c] + (skin[c] - wall[c]) * deeper;
+            for (int c = 0; c < skin.Length; c++) tip = Math.Max(tip, skin[c] * Math.Cos(Angle(c % NA)));
             Outline(); outline = lines.Count; for (int j = 0; j < NY; j += 3) Slice(j, true); for (int i = 0; i < NA; i += 4) Slice(i, false);
         }
+        static double Deep(ChestShape.Breast b, double angle, double y) { return Math.Max(0, b.Radius(angle, y) - ChestShape.WallRadius(angle, y)); }
         double Deep(int c) { return skin[c] - wall[c] - Thin; }
         double[] At(double i, double j)                                              // between grid points
         {

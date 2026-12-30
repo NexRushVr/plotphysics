@@ -1,0 +1,14 @@
+{
+    "name": "NexRush.PlotPhysics.NoSdk",
+    "rootNamespace": "",
+    "references": [],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["!PLOTPHYSICS_HAS_SDK"],
+    "versionDefines": [{ "name": "com.vrchat.avatars", "expression": "1.0.0", "define": "PLOTPHYSICS_HAS_SDK" }],
+    "noEngineReferences": false
+}

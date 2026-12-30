@@ -243,7 +243,7 @@ details{border-top:1px solid var(--line)}details[open]{padding-bottom:20px}detai
 details>div{display:grid;gap:18px;padding-top:6px}
 ol,ul{margin:0;padding-left:24px}li{max-width:66ch}li+li{margin-top:10px}li::marker{font-weight:700;font-variant-numeric:normal}
 pre{margin:0;padding:14px;background:var(--raise);border-radius:10px;font:14px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto}
-.testing .panel>:not(#test),.panel>#test{display:none}.testing .panel>#test{display:grid;gap:18px}
+.testing .panel>:not(#test),.panel>#test{display:none}.testing .panel>#test{display:grid;gap:18px}#app:not(.paused) #still{display:none}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick button{min-height:84px;font-size:26px;border-color:var(--accent)}
 .dots{display:flex;gap:6px}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent)}
 .score{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:12px;color:var(--dim)}.score div{grid-column:1/-1;height:8px;border-radius:4px;background:var(--raise)}.score i{display:block;height:100%;border-radius:4px;background:var(--edge)}.score.on{color:var(--ink);font-weight:600}.score.on i{background:var(--accent)}
@@ -338,6 +338,7 @@ pre{margin:0;padding:14px;background:var(--raise);border-radius:10px;font:14px/1
     <div id="test">
       <h2 id="ask">Which one looks better to you?</h2>
       <p class="dim">Same body, same move, two different settings. Change the movement as much as you like while you decide.</p>
+      <p id="still" class="fine">Paused. Press Play to see both of them move.</p>
       <div class="dots" id="dots"></div>
       <div class="pick"><button id="pA">A</button><button id="pB">B</button></div>
       <div class="row"><button id="pN">Can't tell</button><button id="undo">Undo</button><button id="again">Start over</button><button id="m-tune">Back to sliders</button></div>
@@ -1146,20 +1147,21 @@ if (typeof module !== 'undefined') module.exports = Hand</script><script>const F
   const ROUNDS = 8, GRID = []; for (const firm of [0, 20, 40, 60, 80, 100]) for (const strength of [50, 65, 80, 100, 115, 130, 150, 170, 190]) GRID.push({ firm, settle: 100, strength })
   const xy = o => [o.firm / 100, (o.strength - 50) / 140 * 1.2], X = GRID.map(xy), d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
   const likeA = (k, a, b) => 1 / (1 + Math.exp(5 * (d2(X[k], X[a]) - d2(X[k], X[b])))), H = p => p <= 0 || p >= 1 ? 0 : -p * Math.log(p) - (1 - p) * Math.log(1 - p)
+  const anew = () => { apply(); if (paused) replay(clip() ? clipTime(clock) : null) }
   function ask() {
     let best = -1, pick = [0, 1]
     for (let n = 0; n < 220; n++) { const a = Math.random() * GRID.length | 0, b = Math.random() * GRID.length | 0; if (d2(X[a], X[b]) < .12) continue; let p = 0, h = 0; test.w.forEach((w, k) => { const q = likeA(k, a, b); p += w * q; h += w * H(q) }); if (H(p) - h > best) { best = H(p) - h; pick = [a, b] } }
-    test.ids = pick; test.pair = pick.map(i => GRID[i]); $('dots').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < test.log.length ? 'on' : ''}"></i>`).join(''); $('undo').disabled = !test.log.length; apply()
+    test.ids = pick; test.pair = pick.map(i => GRID[i]); $('dots').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < test.log.length ? 'on' : ''}"></i>`).join(''); $('undo').disabled = !test.log.length; anew()
   }
   function answer(r) {
     if (!test) return; test.log.push({ w: test.w, ids: test.ids }); const [a, b] = test.ids
     let w = test.w.map((x, k) => { const p = likeA(k, a, b); return x * (r === 'a' ? p : r === 'b' ? 1 - p : 4 * p * (1 - p)) }); const s = w.reduce((x, y) => x + y); test.w = w.map(x => x / s)
     if (test.log.length < ROUNDS) return ask()
     const m = k => Math.round(test.w.reduce((t, x, i) => t + x * GRID[i][k], 0) / 5) * 5
-    S.taste = { firm: m('firm'), settle: 100, strength: m('strength') }; Object.assign(S, S.taste); test = null; $('tune').open = true; $('hint').textContent = 'Your taste is loaded into the sliders.'; apply()
+    S.taste = { firm: m('firm'), settle: 100, strength: m('strength') }; Object.assign(S, S.taste); test = null; $('tune').open = true; $('hint').textContent = 'Your taste is loaded into the sliders.'; anew()
   }
   const start = () => { test = { w: GRID.map(() => 1 / GRID.length), log: [] }; ask() }
-  $('m-test').onclick = () => { if (!test) start() }; $('m-tune').onclick = () => { test = null; $('hint').textContent = ''; apply() }; $('again').onclick = start
+  $('m-test').onclick = () => { if (!test) start() }; $('m-tune').onclick = () => { test = null; $('hint').textContent = ''; anew() }; $('again').onclick = start
   $('pA').onclick = () => answer('a'); $('pB').onclick = () => answer('b'); $('pN').onclick = () => answer('n')
   $('undo').onclick = () => { const l = test.log.pop(); if (l) { test.w = l.w; ask() } }
   const good = o => { if (o && typeof o === 'object') for (const k in S) if (k in o && (typeof o[k] === typeof S[k] || k === 'taste')) S[k] = o[k]; if (!POSE[S.move] && !CLIPS[S.move]) S.move = 'run'; if (!WEAR[S.wear]) S.wear = 'top'; if (!BUILD[S.build]) S.build = 'one'; if (S.route !== 'hand') S.route = 'tool'; if (!KINDS.includes(S.which)) S.which = 'best'; if (!(S.tall >= .3 && S.tall <= 4)) S.tall = 1.7; S.size = clamp(S.size | 0, 0, 8) }

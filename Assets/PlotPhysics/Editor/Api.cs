@@ -44,7 +44,7 @@ namespace NexRush.PlotPhysics
             var a = new Answer(command);
             try
             {
-                var r = Request.Read(json); if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Problem("play_mode");
+                var r = Request.Read(json); if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Problem("play_mode"); if (Twice.Found) throw new Problem("installed_twice");
                 var d = Find(avatar, avatarName ?? r.avatar); a.body.Add("avatar", About(d.gameObject));
                 var scene = d.gameObject.scene; bool keep = save || r.save; var missing = command == "measure" || command == "verify" ? null : SceneFile.Warning(scene); if (missing != null) a.problems.Add(missing);
                 switch (command)
@@ -153,15 +153,15 @@ namespace NexRush.PlotPhysics
         {
             var c = t.component; var choice = Presets.Pick(c.sizeMl, c.support, c.softness, c.damping); var uses = Uses(c, choice); a.body.Add("uses", uses); a.problems.AddRange(SizeNotes(c, choice));
             Skeleton k; a.body.Add("chest", null); a.body["chest"] = Chest(t); k = Skeleton.Read(c); foreach (var x in new[] { "body_height_m", "body_height_from" }) uses.Add(x, ((JsonObject)a.body["chest"])[x]); uses.Add("size_on_this_body_ml", Math.Round(Convert.ToDouble(uses["size_ml"]) * Math.Pow(k.height / 1.7, 3), 1)); a.problems.AddRange(AvatarNotes(c, k, d, t.Path));
-            Clothes.Check(c); Builder.CheckSdk();
+            k.NeedSkin(); Clothes.Check(c); Builder.CheckSdk();
             if (c.slider && !Expressions.CanCompress && Expressions.Full(c, d) != null) a.problems.Add(NoRoom("parameters_full", c, d));
             if (c.slider || Clothes.Used(c).Count > 0)
             {
                 var fx = Expressions.BadFx(d); if (fx) a.problems.Add(new Problem("fx_not_supported", fx.name));
             }
-            if (!a.Ok) return; int bits = Expressions.Bits(c); bool dial = c.slider; var before = new Cost(t.copy, Expressions.Used(d)); var rig = new RigBuilder(k, c, choice); rig.Build(); UnityEngine.Object.DestroyImmediate(c); var after = new Cost(t.copy, before.bits + bits);
-            a.body.Add("on_upload", new JsonObject { { "adds_constraints", rig.constraints }, { "adds_physbones", after.physbones - before.physbones + k.remove.Count }, { "removes_physbones", k.remove.Count }, { "adds_contacts", after.contacts - before.contacts }, { "adds_synced_bits", after.bits - before.bits }, { "adds_menu_entry", dial ? ToolInfo.Name : null } });
-            a.body.Add("cost", Cost.Both(before, after)); var mobile = Cost.MobileLimits(before, after); if (mobile != null) a.problems.Add(mobile);
+            if (!a.Ok) return; int bits = Expressions.Bits(c); bool dial = c.slider, touch = c.touch, accepted = c.mobileLossAccepted; string moved = Expressions.MovesToMore(d); var before = new Cost(t.copy, Expressions.Used(d)); var rig = new RigBuilder(k, c, choice); rig.Build(); UnityEngine.Object.DestroyImmediate(c); var after = new Cost(t.copy, before.bits + bits);
+            a.body.Add("on_upload", new JsonObject { { "adds_constraints", rig.constraints }, { "adds_physbones", after.physbones - before.physbones + k.remove.Count }, { "removes_physbones", k.remove.Count }, { "adds_contacts", after.contacts - before.contacts }, { "adds_synced_bits", after.bits - before.bits }, { "adds_menu_entry", dial ? ToolInfo.Name : null }, { "moves_to_more_page", dial ? moved : null } });
+            a.body.Add("cost", Cost.Both(before, after)); var mobile = Cost.MobileLimits(before, after, touch, accepted); if (mobile != null) a.problems.Add(mobile);
         }
 
         /// <summary>An avatar that is over the limit even without us cannot be uploaded as it is. That is not our doing and not ours to stop, but nobody should find out only at the upload.</summary>
@@ -171,7 +171,7 @@ namespace NexRush.PlotPhysics
         {
             var row = choice.file.cases.Where(x => x.support == Presets.Keys[(int)c.support]).Select(x => x.size_ml).OrderBy(x => x).ToArray(); float v = Mathf.Clamp(c.sizeMl, row[0], row[row.Length - 1]), lo = row.Last(x => x <= v), hi = row.First(x => x >= v);
             if (v / lo < 1.001f) hi = lo; else if (hi / v < 1.001f) lo = hi;                                                    // the same rounding as Presets.Pick
-            return new JsonObject { { "size_ml", lo == hi ? lo : v }, { "between_sizes_ml", lo == hi ? new[] { lo } : new[] { lo, hi } }, { "support", Presets.Keys[(int)c.support] }, { "softness", choice.softness }, { "text", choice.text } };
+            return new JsonObject { { "size_ml", lo == hi ? lo : v }, { "size_basis", Presets.Basis(c.sizeMl) == "" ? "fitted" : Presets.Basis(c.sizeMl) }, { "between_sizes_ml", lo == hi ? new[] { lo } : new[] { lo, hi } }, { "support", Presets.Keys[(int)c.support] }, { "softness", choice.softness }, { "text", choice.text } };
         }
         static Problem NoRoom(string code, PlotPhysics c, VRCAvatarDescriptor d) { return Problem.With(code, "It needs " + Expressions.Bits(c) + " bits, and this avatar already uses " + Expressions.Used(d) + " of " + VRCExpressionParameters.MAX_PARAMETER_COST + "."); }
 
@@ -180,6 +180,8 @@ namespace NexRush.PlotPhysics
         {
             var l = new List<Problem>();
             float used = (float)Uses(c, choice)["size_ml"]; if (Mathf.Abs(c.sizeMl / used - 1) > 0.001f) l.Add(Problem.With("size_outside_range", used.ToString("0") + " mL"));
+            string basis = Presets.Basis(c.sizeMl); if (basis != "") l.Add(new Problem("size_not_simulated", new string[0], SetupText.Get("basis_" + basis, false)) { detailJapanese = SetupText.Get("basis_" + basis, true) });
+            if (c.support == Support.Max || Clothes.Used(c).Any(x => x.support == Support.Max)) l.Add(new Problem("support_estimated"));
             if (choice.softness != c.softness) l.Add(Problem.With("softness_outside_range", choice.softness.ToString("0.##"))); if (c.damping != 1) l.Add(new Problem("damping_not_supported"));
             var idle = c.clothes.Where(x => x != null && x.item && !Clothes.Used(c).Contains(x)).Select(x => x.item.name).ToArray(); if (idle.Length > 0) l.Add(new Problem("garment_no_effect", idle)); return l;
         }
@@ -216,7 +218,7 @@ namespace NexRush.PlotPhysics
             {
                 var log = new Listener(); var was = Debug.unityLogger.logHandler; bool ok; string bad = null;
                 try { Debug.unityLogger.logHandler = log; ok = Builder.TryBuild(t.copy); if (ok) bad = Flaw(t.copy, c.slider, Clothes.Used(c).Count); } finally { Debug.unityLogger.logHandler = was; TempFolder.DeleteAll(); }
-                a.body.Add("trial_build_ok", ok && bad == null); if (!ok) { a.problems.Add(Problem.With("build_failed", string.Join(" ", log.errors))); } else if (bad != null) a.problems.Add(Problem.With("build_failed", bad));
+                a.body.Add("trial_build_ok", ok && bad == null); if (!ok) { a.problems.Add(Problem.With("build_failed", string.Join(" ", log.errors))); } else if (bad != null) a.problems.Add(Problem.With("build_failed", bad)); if (a.Ok && BuildLog.OtherTools) a.problems.Add(new Problem("later_tools_not_checked"));
             }
         }
 
@@ -302,9 +304,18 @@ namespace NexRush.PlotPhysics
             catch (Exception) { return "unknown"; }                                              // some SDK versions need their own window open first
         }
         // creators.vrchat.com, "Performance Ranks", Mobile Avatar Component Limits (December 2026)
-        static readonly string[] Parts = { "PhysBones", "PhysBone transforms", "PhysBone colliders", "PhysBone collision checks", "Contacts", "Constraints", "Constraint depth" }; static readonly int[] Limits = { 8, 64, 16, 64, 16, 150, 50 };
+        static readonly string[] Parts = { "PhysBones", "PhysBone transforms", "PhysBone colliders", "PhysBone collision checks", "Contacts", "Constraints", "Constraint depth" }, PartsJapanese = { "PhysBone", "PhysBone の Transform", "PhysBone コライダー", "PhysBone の衝突判定", "コンタクト", "コンストレイント", "コンストレイントの深さ" }; static readonly int[] Limits = { 8, 64, 16, 64, 16, 150, 50 };
         /// <summary>On Android and iOS, one part above its limit costs an avatar all PhysBones, contacts and constraints, also those that have nothing to do with us. Null when all is well.</summary>
-        public static Problem MobileLimits(Cost a, Cost b) { var over = Enumerable.Range(0, Limits.Length).Where(i => b.mobile[i] > Limits[i]).Select(i => b.mobile[i] + " " + Parts[i] + " (limit " + Limits[i] + ", " + a.mobile[i] + " before)").ToArray(); return over.Length > 0 ? new Problem("mobile_limits", over) : null; }
+        /// <summary>If the avatar was above one of them before, it lost everything there already, and we are not the reason. That is another code, for a quiet line.</summary>
+        public static Problem MobileLimits(Cost a, Cost b, bool touch, bool accepted)
+        {
+            Func<Cost, int[]> above = c => Enumerable.Range(0, Limits.Length).Where(i => c.mobile[i] > Limits[i]).ToArray(); int[] was = above(a), now = above(b); if (now.Length == 0) return null;
+            if (was.Length > 0) return new Problem("mobile_limits_before", was.Select(i => a.mobile[i] + " " + Parts[i] + " (limit " + Limits[i] + ")").ToArray()) { aboutJapanese = was.Select(i => PartsJapanese[i] + " " + a.mobile[i] + " (上限 " + Limits[i] + ")").ToArray() };
+            // the easiest way back: without touch there are two PhysBones less
+            string help = "", helpJapanese = ""; if (touch && now.Contains(0)) { int still = b.mobile[0] - 2 - Limits[0]; bool enough = still <= 0 && now.Length == 1; help = "Turning touch off (\"React to hands\" in step 3) saves 2 PhysBones" + (enough ? ", and that is enough here. " : still > 0 ? "; " + still + " more would have to go. " : ". "); helpJapanese = "ステップ 3 の「手に反応する」をオフにすると、PhysBone が 2 つ減" + (enough ? "り、上限以下になります。" : still > 0 ? "ります。あと " + still + " つ減らす必要があります。" : "ります。"); }
+            var platform = Builder.Target(); string code = platform == BuildTarget.Android || platform == BuildTarget.iOS ? "mobile_limits_build" : accepted ? "mobile_limits_accepted" : "mobile_limits";
+            return new Problem(code, now.Select(i => b.mobile[i] + " " + Parts[i] + " (limit " + Limits[i] + ", " + a.mobile[i] + " before)").ToArray(), help) { detailJapanese = helpJapanese, aboutJapanese = now.Select(i => PartsJapanese[i] + " " + b.mobile[i] + " (上限 " + Limits[i] + "、今は " + a.mobile[i] + ")").ToArray() };
+        }
         /// <summary>The same as Both, in one line for the build log.</summary>
         public static string Text(Cost a, Cost b) { var o = Both(a, b); return string.Join(", ", o.Keys.Where(k => k.EndsWith("_before")).Select(k => k.Replace("_before", "").Replace('_', ' ') + " " + o[k] + " > " + o[k.Replace("_before", "_after")])); }
         public static JsonObject Both(Cost a, Cost b)

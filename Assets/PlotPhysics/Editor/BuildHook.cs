@@ -65,8 +65,15 @@ namespace NexRush.PlotPhysics
                 Build(avatar, all[0]); BuildLog.Line("Result", "done in " + clock.ElapsedMilliseconds + " ms. Other build tools work on this copy after this step."); return true;
             }
             catch (BuildError e) { BuildLog.Error(e.code, e.Message); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + e.Message + " " + BuildLog.Hint, avatar); Tell(avatar, Problems.From(e)); }
+            catch (Problem p) { BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " " + BuildLog.Hint, avatar); Tell(avatar, p); }
             catch (Exception e) { BuildLog.Error("internal_error", e.ToString()); Debug.LogException(e, avatar); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": something went wrong while building (" + e.GetType().Name + "). " + BuildLog.Hint, avatar); Tell(avatar, Problem.With("internal_error", e.GetType().Name + ": " + e.Message)); }
             return false;
+        }
+        /// <summary>At the very end of an upload: false when another tool moves the same skin.</summary>
+        public static bool TryLook(GameObject avatar)
+        {
+            string why; try { why = LastLook.Trouble(avatar); } catch (Exception e) { BuildLog.Line("Last look", "failed, " + e.GetType().Name + ": " + e.Message); return true; } finally { LastLook.Forget(avatar); }   // a check that fails is no reason to stop somebody's upload
+            if (why == null) return true; var p = new Problem("other_breast_physics"); BuildLog.Line("Last look", why); BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " (" + why + ") " + BuildLog.Hint, avatar); Tell(avatar, p); if (!Application.isPlaying) TempFolder.DeleteAll(); return false;
         }
         static void Tell(GameObject avatar, Problem why) { try { Stopped(avatar, why); } catch (Exception e) { Debug.LogException(e); } }
 
@@ -75,10 +82,10 @@ namespace NexRush.PlotPhysics
         {
             if (!s.adultConfirmed) throw new BuildError(Adult, "adult_not_confirmed");
             if (!(s.sizeMl > 0) || !(s.strength >= 0) || !(s.sideScale >= 0) || !(s.forwardScale >= 0) || !(s.softness > 0) || !(s.damping > 0)) throw new BuildError("Size, softness and damping must be above zero, and the strengths cannot be negative.", "value_out_of_range");
-            CheckSdk(); var k = Skeleton.Read(s); Clothes.Check(s); return k;
+            CheckSdk(); var k = Skeleton.Read(s); k.NeedSkin(); Clothes.Check(s); return k;
         }
         /// <summary>With SDKs before 3.9.0 everything builds, but the chest does not move. The .unitypackage and the plain folder can end up in such a project.</summary>
-        public static void CheckSdk() { if (sdk == null) { var p = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(x => x.name == "com.vrchat.avatars"); sdk = p != null ? p.version : ""; } if (TooOld(sdk)) throw new BuildError("The VRChat SDK in this project (" + sdk + ") is too old: the chest would not move. Update it in VCC or ALCOM to 3.10.6 or newer.", "sdk_too_old", sdk); }
+        public static void CheckSdk() { if (sdk == null) { var p = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().FirstOrDefault(x => x.name == "com.vrchat.avatars"); sdk = p != null ? p.version : ""; } if (TooOld(sdk)) throw new BuildError("The VRChat SDK in this project (" + sdk + ") is too old: the chest would not move. Update it in VCC or ALCOM to 3.9.0 or newer. If you use VRCFury, update that too.", "sdk_too_old", sdk); }
         static string sdk; internal static bool TooOld(string version) { Version v; return Version.TryParse(version.Split('-')[0], out v) && v < new Version(3, 9, 0); }
         /// <summary>The platform that Unity builds for. A test can set another one.</summary>
         internal static Func<BuildTarget> Target = () => EditorUserBuildSettings.activeBuildTarget;
@@ -92,17 +99,18 @@ namespace NexRush.PlotPhysics
             string full = s.slider ? Expressions.Full(s, d) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");
             if (k.Rivals != null) Debug.LogWarning("[" + ToolInfo.Name + "] " + avatar.name + ": " + k.Rivals, avatar);
             int bits = Expressions.Used(d), dials = Expressions.Bits(s); var before = BuildLog.Step("count and rank before", () => new Cost(avatar, bits));
-            var rig = new RigBuilder(k, s, choice); BuildLog.Step("build the rig", rig.Build);
+            LastLook.Before(avatar); var rig = new RigBuilder(k, s, choice); BuildLog.Step("build the rig", rig.Build);
             if (rig.drives.Count > 0) { BuildLog.Step("dial and clothes", () => Expressions.Add(s, choice.SoftnessDial, d, rig.drives, new TempFolder(avatar.name))); BuildLog.Line("Write Defaults", Expressions.Counted); }
             string line = "[" + ToolInfo.Name + "] " + avatar.name + ": " + (rig.live == null ? choice.text : choice.text.Replace(", " + Presets.Label(s.support), ", " + Presets.Label(s.support) + " when nothing linked is worn")) + " Moves " + k.main[0].name + " and " + k.main[1].name + ". Body height " + k.height.ToString("0.00") + " m. " + rig.constraints + " constraints.";
             if (rig.live != null) line += " Support changes with " + Clothes.Used(s).Count + " garment(s).";
             if (s.touch && k.ShortTouch != null) line += " " + k.ShortTouch;
             if (s.armSwing && !k.Arms) line += " " + k.NoArms;
             if (k.remove.Count > 0) line += " Took over from " + k.remove.Count + " PhysBone(s) on this copy.";
-            UnityEngine.Object.DestroyImmediate(s); var after = BuildLog.Step("count and rank after", () => new Cost(avatar, bits + dials));
+            bool touch = s.touch, accepted = s.mobileLossAccepted; UnityEngine.Object.DestroyImmediate(s); var after = BuildLog.Step("count and rank after", () => new Cost(avatar, bits + dials));
             BuildLog.Line("Added", rig.constraints + " constraints, " + (after.physbones - before.physbones + k.remove.Count) + " PhysBones, " + (after.contacts - before.contacts) + " contacts, " + dials + " synced bits"); BuildLog.Line("Before > after", Cost.Text(before, after));
-            var limits = Cost.MobileLimits(before, after); if (limits != null) { BuildLog.Say(limits); if (Target() == BuildTarget.Android || Target() == BuildTarget.iOS) Debug.LogWarning("[" + ToolInfo.Name + "] " + avatar.name + ": " + limits.Message + " " + limits.Fix(false), avatar); }
-            if (choice.clamped) Debug.LogWarning(line, avatar); else Debug.Log(line, avatar);
+            var limits = Cost.MobileLimits(before, after, touch, accepted); if (limits != null && limits.code == "mobile_limits_build") throw limits;
+            if (limits != null) BuildLog.Line("Note", "[" + limits.code + "] " + limits.Message);   // for PC nothing is lost, so this upload goes on
+            LastLook.Remember(avatar, k); if (choice.clamped) Debug.LogWarning(line, avatar); else Debug.Log(line, avatar);
         }
     }
 }

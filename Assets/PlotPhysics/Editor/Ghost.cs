@@ -18,7 +18,7 @@ namespace NexRush.PlotPhysics
         public static bool Visible { get { return place != null; } }
         /// <summary>The size shown, mL per side at 1.70 m. Set it from a slider; the arrow in the Scene view changes it too.</summary>
         public static float SizeMl { get { return size; } set { value = Mathf.Clamp(value, Smallest, Largest); if (value == size) return; size = value; SceneView.RepaintAll(); } }
-        public const float Smallest = 50, Largest = 2000;
+        public const float Smallest = 50, Largest = 3000;
 
         static GhostPlace place; static float size = ToolInfo.DefaultSize, made, madeWidth; static GhostShape shape; static Vector3[][] lines; static Action<float> changed;
 

@@ -15,7 +15,7 @@ namespace NexRush.PlotPhysics
         class Role { public int side = -1; public bool trunk; public byte limb; }    // side: 0 left breast, 1 right
 
         public ChestBody body; public string[] names; public int[] part;             // names of the meshes, and per point which one it came from
-        public GhostPlace place; public double heightByEyes;                         // body height as far as the eyes tell, metres in body axes (1.70 = fits), 0 = unknown
+        public GhostPlace place; double eyes, share;                                 // height of the eyes, and at which part of the body height eyes sit. share 0 = unknown
 
         readonly Skeleton k; readonly Dictionary<Transform, HumanBodyBones> human = new Dictionary<Transform, HumanBodyBones>(); readonly Dictionary<HumanBodyBones, Transform> bone = new Dictionary<HumanBodyBones, Transform>();
         readonly Dictionary<Transform, Role> roles = new Dictionary<Transform, Role>(); readonly Dictionary<string, Role> byName = new Dictionary<string, Role>(); readonly Dictionary<Transform, Matrix4x4> rest = new Dictionary<Transform, Matrix4x4>();
@@ -30,22 +30,22 @@ namespace NexRush.PlotPhysics
             var main = parts.OrderByDescending(p => p.trunk).First(); Rest(parts, main);
 
             // points and weights
-            int n = parts.Sum(p => p.w.Length); var b = body = new ChestBody { p = new double[3 * n], left = new float[n], right = new float[n], torso = new float[n], limbs = new byte[n] }; var tri = new List<int>(); part = new int[n]; names = parts.Select(p => p.r.name).ToArray();
+            int n = parts.Sum(p => p.w.Length); var b = body = new ChestBody { p = new double[3 * n], left = new float[n], right = new float[n], torso = new float[n], limbs = new byte[n] }; var tri = new List<int>(); part = new int[n]; if (parts.Any(Set)) b.still = new double[3 * n]; names = parts.Select(p => p.r.name).ToArray();
             int o = 0; for (int q = 0; q < parts.Count; q++)
             {
-                var p = parts[q]; var v = Shape(p); var m = new Matrix4x4[p.binds.Length]; var role = new Role[p.binds.Length];
+                var p = parts[q]; var v = Shape(p); var v0 = b.still == null ? null : Set(p) ? p.mesh.vertices : v; var m = new Matrix4x4[p.binds.Length]; var role = new Role[p.binds.Length];
                 for (int i = 0; i < m.Length; i++) { bool known = i < p.bones.Length && p.bones[i]; m[i] = known ? rest[p.bones[i]] * p.binds[i] : Matrix4x4.identity; role[i] = known ? RoleOf(p.bones[i]) : None; }
                 for (int i = 0; i < v.Length; i++)
                 {
-                    var w = p.w[i]; float sum = w.weight0 + w.weight1 + w.weight2 + w.weight3; if (sum < 1e-6f) sum = 1; Vector3 at = Vector3.zero; int g = o + i; part[g] = q; float l0 = 0, l1 = 0, l2 = 0, l3 = 0, l4 = 0, l5 = 0;
+                    var w = p.w[i]; float sum = w.weight0 + w.weight1 + w.weight2 + w.weight3; if (sum < 1e-6f) sum = 1; Vector3 at = Vector3.zero, at0 = Vector3.zero; int g = o + i; part[g] = q; float l0 = 0, l1 = 0, l2 = 0, l3 = 0, l4 = 0, l5 = 0;
                     for (int e = 0; e < 4; e++)
                     {
                         float f = (e == 0 ? w.weight0 : e == 1 ? w.weight1 : e == 2 ? w.weight2 : w.weight3) / sum; int j = e == 0 ? w.boneIndex0 : e == 1 ? w.boneIndex1 : e == 2 ? w.boneIndex2 : w.boneIndex3; if (f <= 0 || j >= m.Length) continue;
-                        at += f * m[j].MultiplyPoint3x4(v[i]); var r = role[j]; if (r.side == 0) b.left[g] += f; else if (r.side == 1) b.right[g] += f; if (r.trunk) b.torso[g] += f;
+                        at += f * m[j].MultiplyPoint3x4(v[i]); if (v0 != null) at0 += f * m[j].MultiplyPoint3x4(v0[i]); var r = role[j]; if (r.side == 0) b.left[g] += f; else if (r.side == 1) b.right[g] += f; if (r.trunk) b.torso[g] += f;
                         if ((r.limb & 1) != 0) l0 += f; if ((r.limb & 2) != 0) l1 += f; if ((r.limb & 4) != 0) l2 += f; if ((r.limb & 8) != 0) l3 += f; if ((r.limb & 16) != 0) l4 += f; if ((r.limb & 32) != 0) l5 += f;
                     }
                     b.limbs[g] = (byte)((l0 > 0.5f ? 1 : 0) | (l1 > 0.5f ? 2 : 0) | (l2 > 0.5f ? 4 : 0) | (l3 > 0.5f ? 8 : 0) | (l4 > 0.5f ? 16 : 0) | (l5 > 0.5f ? 32 : 0));
-                    b.p[3 * g] = at.x; b.p[3 * g + 1] = at.y; b.p[3 * g + 2] = at.z;
+                    b.p[3 * g] = at.x; b.p[3 * g + 1] = at.y; b.p[3 * g + 2] = at.z; if (v0 != null) { b.still[3 * g] = at0.x; b.still[3 * g + 1] = at0.y; b.still[3 * g + 2] = at0.z; }
                 }
                 for (int s = 0; s < p.mesh.subMeshCount; s++) if (p.mesh.GetTopology(s) == MeshTopology.Triangles) foreach (int i in p.mesh.GetTriangles(s)) tri.Add(o + i);
                 o += v.Length;
@@ -100,6 +100,8 @@ namespace NexRush.PlotPhysics
         }
         bool Visible(Transform t) { for (; t && t != k.root; t = t.parent) if (!t.gameObject.activeSelf) return false; return true; }
 
+        /// <summary>True if any slider of this mesh is not at 0.</summary>
+        static bool Set(Part p) { for (int s = 0; s < p.mesh.blendShapeCount; s++) if (Mathf.Abs(p.r.GetBlendShapeWeight(s)) >= 0.01f) return true; return false; }
         /// <summary>The mesh with the sliders as they are now.</summary>
         static Vector3[] Shape(Part p)
         {
@@ -153,9 +155,19 @@ namespace NexRush.PlotPhysics
             for (int i = 0; i < n; i++) if (b.torso[i] > 0.5f && b.left[i] + b.right[i] < 0.3f) { var q = P(i); float h = Vector3.Dot(q, up); if (h > lo && h < hi) { trunk += q; nt++; } }
             if (nt > 0 && Vector3.Dot(breast / nb - trunk / nt, forward) < 0) forward = -forward;   // a mirrored mesh
             float mid = pairs.Average(q => Vector3.Dot(at(q[0]) + at(q[1]), right) / 2), metres = Size(first.localToWorldMatrix) / Size(rest[first]), s = metres / k.Scale;
-            float foot = float.MaxValue; for (int i = 0; i < n; i++) { var q = P(i); float y = Vector3.Dot(q, up); foot = Mathf.Min(foot, y); b.p[3 * i] = -(Vector3.Dot(q, right) - mid) * s; b.p[3 * i + 1] = y * s; b.p[3 * i + 2] = Vector3.Dot(q, forward) * s; }
-            var eye = get(HumanBodyBones.LeftEye); var skull = get(HumanBodyBones.Head); if (get(HumanBodyBones.LeftFoot) && (eye || skull)) heightByEyes = (Vector3.Dot(at(eye ? eye : skull), up) - foot) * s / (eye ? 0.93 : 0.89);
+            for (int i = 0; i < n; i++) { var q = P(i); float y = Vector3.Dot(q, up); b.p[3 * i] = -(Vector3.Dot(q, right) - mid) * s; b.p[3 * i + 1] = y * s; b.p[3 * i + 2] = Vector3.Dot(q, forward) * s; }
+            if (b.still != null) for (int i = 0; i < n; i++) { var q = new Vector3((float)b.still[3 * i], (float)b.still[3 * i + 1], (float)b.still[3 * i + 2]); b.still[3 * i] = -(Vector3.Dot(q, right) - mid) * s; b.still[3 * i + 1] = Vector3.Dot(q, up) * s; b.still[3 * i + 2] = Vector3.Dot(q, forward) * s; }
+            var eye = get(HumanBodyBones.LeftEye); var skull = get(HumanBodyBones.Head); if (get(HumanBodyBones.LeftFoot) && (eye || skull)) { eyes = Vector3.Dot(at(eye ? eye : skull), up) * s; share = eye ? 0.93 : 0.89; }
             var turn = new Matrix4x4(-right / s, up / s, forward / s, new Vector4(mid * right.x, mid * right.y, mid * right.z, 1)); place = new GhostPlace { bone = k.chest, toBone = Inverse(rest[k.chest]) * turn };
+        }
+        /// <summary>
+        /// Body height as far as the eyes tell, in body axes (1.70 = fits), 0 = unknown. Counted from the lowest point of the skin, because heels and boots reach below the floor the body stands on.
+        /// Only when the skin has no feet, for example because they are cut away inside the shoes, everything counts.
+        /// </summary>
+        public double HeightByEyes(bool[] skin)
+        {
+            if (share == 0) return 0; int feet = 0; double low = 9, all = 9; for (int i = 0; i < body.left.Length; i++) { double y = body.p[3 * i + 1]; all = Math.Min(all, y); if (skin == null || !skin[i]) continue; low = Math.Min(low, y); if ((body.limbs[i] & ChestBody.Foot) != 0) feet++; }
+            return (eyes - (feet > 20 ? low : all)) / share;
         }
         static Vector3 Axis(Vector3 v) { float x = Mathf.Abs(v.x), y = Mathf.Abs(v.y), z = Mathf.Abs(v.z); return x > y && x > z ? new Vector3(Mathf.Sign(v.x), 0, 0) : y > z ? new Vector3(0, Mathf.Sign(v.y), 0) : new Vector3(0, 0, Mathf.Sign(v.z)); }
     }

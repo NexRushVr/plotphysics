@@ -210,12 +210,15 @@ namespace NexRush.PlotPhysics
             p.allowCollision = p.allowGrabbing = p.allowPosing = VRCPhysBoneBase.AdvancedBool.False;
         }
 
+        /// <summary>How close a hand has to come, metres on a body of 1.70 m: 4 cm up to the biggest measured size, then growing as the breast gets wider.</summary>
+        internal static float TouchRadius(float sizeMl) { return 0.04f * Mathf.Pow(Mathf.Max(1, sizeMl / 984.55f), 1 / 3f); }
+
         /// <summary>A normal PhysBone for hands. Immobile 1 keeps body motion out of it, because the rig already does that part.</summary>
         void Touch(Transform target, Transform onward, Vector3 tip, string n)
         {
             var g = new GameObject("Touch" + n); g.transform.SetParent(hidden, false); var p = g.AddComponent<VRCPhysBone>(); p.rootTransform = target;
             p.version = VRCPhysBoneBase.Version.Version_1_1; p.integrationType = VRCPhysBoneBase.IntegrationType.Advanced; p.pull = 0.3f; p.spring = 0.3f; p.stiffness = 0; p.gravity = 0; p.immobile = 1;
-            p.limitType = VRCPhysBoneBase.LimitType.Angle; p.maxAngleX = 40; var l = target.lossyScale; float size = Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y), Mathf.Abs(l.z)); p.radius = 0.04f * scale / size;
+            p.limitType = VRCPhysBoneBase.LimitType.Angle; p.maxAngleX = 40; var l = target.lossyScale; float size = Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y), Mathf.Abs(l.z)); p.radius = TouchRadius(s.sizeMl) * scale / size;
             p.multiChildType = VRCPhysBoneBase.MultiChildType.First;                                // turn the main bone itself, also when it carries several bones
             // Only the bone that leads to the tip gives the direction. Bones of clothes and jewellery ride along. Without such a bone, the tip itself is the end point.
             foreach (Transform t in target) if (t != onward && !added.Contains(t)) p.ignoreTransforms.Add(t);

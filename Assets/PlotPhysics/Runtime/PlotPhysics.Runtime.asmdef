@@ -1,5 +1,5 @@
 {
-    "name": "PlotPhysics.Runtime",
+    "name": "NexRush.PlotPhysics.Runtime",
     "rootNamespace": "",
     "references": ["VRC.SDKBase", "VRC.SDK3A"],
     "includePlatforms": [],
@@ -8,7 +8,7 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
+    "defineConstraints": ["PLOTPHYSICS_HAS_SDK"],
+    "versionDefines": [{ "name": "com.vrchat.avatars", "expression": "1.0.0", "define": "PLOTPHYSICS_HAS_SDK" }],
     "noEngineReferences": false
 }

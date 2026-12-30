@@ -10,21 +10,21 @@ It adds one component to your avatar and changes nothing else. Don't like it? De
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
-> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. Worn in VRChat with a headset by the author, on one avatar. Your avatar needs breast bones; check in step 1 that the right ones were found. See the [known limits](#known-limits).
+> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The first version was worn in VRChat with a headset by the author, on one avatar. The new motion of this version was checked in Unity only. Your avatar needs breast bones; check in step 1 that the right ones were found. See the [known limits](#known-limits).
 
 ## Install
 
-You need Unity 2022.3 and the VRChat Avatars SDK 3.10.6 or newer. Nothing else.
+You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. Below 3.10.6, only the pull of swinging arms is left out.
 
-**Is VRCFury in your project?** Update it to 1.1435 or newer before you add PlotPhysics. PlotPhysics can update your VRChat SDK, and older VRCFury versions don't work with the newest SDK: Unity then shows errors and you can't upload until VRCFury is updated.
+**Is your SDK older than 3.9.0?** VCC and ALCOM then update it when you add PlotPhysics. If VRCFury is in the project, update that first, to 1.1435 or newer: older versions don't work with the newest SDK, and you can't upload until VRCFury is updated.
 
 1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
 2. In the settings of VCC or ALCOM, turn on **Show pre-release packages**. PlotPhysics is a test version for now.
 3. Open your avatar project there and add **PlotPhysics**.
 
-**Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, the VRChat SDK menu disappears.
+**Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, PlotPhysics stops and says which one to delete.
 
-**Switching to VCC or ALCOM later?** Delete `Assets/PlotPhysics` first, then add the package.
+**Switching to VCC or ALCOM later?** Add the package there. The folder `Assets/PlotPhysics` should then disappear by itself. If it is still there, close Unity and delete it.
 
 Try it on a copy of your project first.
 
@@ -51,6 +51,8 @@ Choose what the character wears:
 
 A loose, thin top gives no real support: under 1% less bounce when running. A tight, stretchy one holds roughly like a bikini. Both come from a separate cloth simulation, and the second is a rough estimate. The [web page](https://nexrushvr.github.io/plotphysics/) shows how much each one calms the movement at your size.
 
+**Max support (estimate)** is for very tight compression tops: about 19% less movement than a sports bra. It comes from our own cloth simulation at three sizes, not from a measurement.
+
 **Clothes you switch in the game:** in step 3, under **More options**, press **Look for clothes on the chest** and check the support of each garment. While one is worn, the chest moves with that support. The firmest one wins. This costs no synced bits, but one contact per garment and one for each support they add. It works with every menu tool that switches the garment's object on and off. A garment that is hidden in another way, for example by its material, isn't noticed.
 
 ### In VRChat
@@ -70,6 +72,7 @@ The parts it uses work on both.
 
 - On the uploaded copy only, it replaces the chest's old PhysBones with one hidden PhysBone and these constraints, plus two PhysBones for touch. The old ones no longer count.
 - An avatar has 256 synced bits in total.
+- On Android and iOS, VRChat allows 8 PhysBones. An avatar above such a limit loses all of them there, also those of hair and tail. If PlotPhysics would take yours above it, the window asks first, and an upload for Android or iOS stops. Turning off **React to hands** saves 2.
 - By VRChat's own counter these parts alone rate Excellent on PC, and Good or Medium on Quest. Your avatar's rank depends on everything on it.
 
 **Do you sell avatars?** You may use PlotPhysics on free and paid avatars. Ask buyers to install it through VCC or ALCOM first. If you pack the tool itself, include its LICENSE and NOTICE files. Leave your own PhysBones in place: without the tool, the avatar still builds with them, and one empty "missing script" entry stays on it.
@@ -83,7 +86,7 @@ Typical chest PhysBones move the same whatever the avatar wears and whatever its
 | --- | --- | --- | --- | --- |
 | Simulation (NatuPy) | 12.4 mm | 7.7 mm | 5.3 mm | 3.0 mm |
 | Typical PhysBone settings | 11.8 mm | 11.8 mm | 11.7 mm | 11.7 mm |
-| **PlotPhysics** | 9.9 mm | 6.9 mm | 5.1 mm | 3.0 mm |
+| **PlotPhysics** | 11.0 mm | 7.5 mm | 5.3 mm | 3.3 mm |
 <!-- /numbers -->
 
 Typical settings: rounded values that move like the middle one of 15 avatars' own chest PhysBones. Replayed in Unity, not in a headset.
@@ -95,32 +98,37 @@ NatuPy is a model fitted to detailed physics simulations of one adult body. It w
 0% means it moves like the simulation, 100% is no better than a chest that doesn't move.
 
 <!-- numbers:chart -->
-![Chart: on average PlotPhysics is closer to the simulation than each of the 15 avatars with their own chest PhysBones. Dances with still arms: 43% off, middle avatar 174%. Dances with real arms: 59% against 131%. Running: 59% against 143%.](docs/images/chart-close.png)
+![Chart: on average PlotPhysics is closer to the simulation than each of the 15 avatars with their own chest PhysBones. Dances with still arms: 46% off, middle avatar 174%. Dances with real arms: 60% against 131%. Running: 56% against 143%.](docs/images/chart-close.png)
 
-The avatars come from one PC and are not a random sample. In 25 of 12,312 single comparisons an avatar's own setting was as good or better, mostly with a sports bra. Our weakest clip is the sway with real arms: 89% off, against 116% for the middle avatar.
+The avatars come from one PC and are not a random sample. In 64 of 12,312 single comparisons an avatar's own setting was as good or better, mostly with a sports bra. Our weakest clip is the sway with real arms: 89% off, against 116% for the middle avatar.
 <!-- /numbers -->
 
 ### A guess, or a matter of taste
 
 - **Strength** only multiplies the movement. 100% is what the simulation says.
 - **Softness** above 1 was never compared with a detailed simulation.
-- **Sizes in between** the nine tested ones are blended.
+- **Sizes in between** are blended from their two neighbours, and can move a little livelier than both. Clothes that switch the support use the nearer size between 1,200 and 1,500 mL, because a blend would shake there.
+- **Sizes above 985 mL** are scaled up from smaller ones. 1,200 mL lies between checked sizes, 1,500 mL was compared with a second simulation, and 1,900 to 3,000 mL are a guess. The window tells you which one you have.
+- **At 985 mL,** the bikini, bra and sports bra settings are scaled up from 744 mL, because NatuPy's own ones hardly differ there.
+- **Max support** is an estimate.
 - **Tops** come from a separate cloth simulation with [evolved-bra](https://github.com/Yu-muimi/evolved-bra). NatuPy has no case for them.
 - **Lying down, hanging upside down and raised arms** are outside what NatuPy was made for.
-- **The measured size** is an estimate. If the outline in the window doesn't fit your avatar, trust your eye.
+- **The measured size** is an estimate. Body sliders count in full, but a chest that is big in the model itself can read 10 to 30% too small. If the outline in the window doesn't fit your avatar, trust your eye.
 
 ## Known limits
 
-- **Check the bones in step 1.** On an avatar without breast bones, this version can suggest a pair on the head, such as the ears. Don't use those. The next test version fixes this.
-- **Avatars that already have another breast physics add-on** are not supported yet. Both would run at once, or PlotPhysics does nothing, and the tool doesn't notice. Use only one of them.
+- **Avatars that already have another breast physics add-on:** use only one of them. Such an add-on may do its work only during the upload. PlotPhysics checks for that at the end of the upload and stops it. The window, the preview and **Test the upload** can't see it.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
-- Sizes go from 100 to 985 mL per side. Up to 200 mL, and in sports bras from 534 mL up, the match is weakest. NatuPy calls its own sports bra results not reliable yet.
-- Single hops come out too small, most of all in a loose top: there the chest moves a bit more than half as far as in the simulation (54 to 61% in our test). In swaying dances it is about 80%. Want more? Turn the dial up.
+- Sizes go from 100 to 3,000 mL per side. We found no measurements of people above about 1,030 mL. The match is weakest up to 200 mL, in sports bras from 534 mL up, and in loose tops from about 860 mL up. NatuPy calls its own sports bra results not reliable yet.
+- **Single hops** reach about 86% of the simulation's movement in a loose top and 90 to 101% in the rest, on average over the nine sizes up to 985 mL. In a loose top from 635 mL up it is 80 to 84%.
+- Some dances move more than the simulation, by about 15 to 30%. Too much? Turn the dial down.
+- **From 1,200 mL up with a loose top,** a lively dance can move about twice as much as the simulation (in one test dance 218% at 1,350 mL and 224% at 1,500 mL), and hops reach 79 to 88%. A bikini does the same from about 1,900 mL up. With clothes that switch the support, tight tops move too much there as well. More support or a lower dial calms it.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
-- After a teleport of 5 m the chest can swing out by up to 84 mm, 151 mm at the softest setting, for up to 1.3 seconds.
+- After a teleport of 5 m the chest can swing out by up to 75 mm, 138 mm at the softest setting, for up to 1.5 seconds. Above 985 mL it can be 138 and 174 mm, for up to 3 seconds.
 - Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
+- Does your avatar's own animator have a broken link? Unity then repeats its red line for our copy: "Broken text PPtr in file(Assets/_PlotPhysicsTemp/…". It does no harm.
 
 **Later:** better skin weights for the chest, in Unity and in Blender.
 
@@ -148,7 +156,7 @@ Keep this order. If the tool goes first, an empty "missing script" entry stays o
 - As NatuPy asks: don't use it for medical decisions, or to claim what a garment does.
 - It works next to VRCFury, Modular Avatar and Avatar Optimizer, and needs none of them.
 - PlotPhysics is not affiliated with VRChat. VRChat didn't make or check it.
-- Something wrong? [Tell us here](https://github.com/NexRushVr/plotphysics/issues/new/choose).
+- Something wrong? [Tell us here](https://github.com/NexRushVr/plotphysics/issues/new/choose). You need a free GitHub account for that.
 
 ## Credits and licence
 

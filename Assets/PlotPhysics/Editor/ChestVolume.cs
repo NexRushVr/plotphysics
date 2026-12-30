@@ -7,6 +7,7 @@ namespace NexRush.PlotPhysics
     internal class ChestBody
     {
         public double[] p;                                                           // x y z per point
+        public double[] still;                                                       // the same points with every slider at 0. Null when no slider is set
         public int[] t;                                                              // three points per triangle
         public float[] left, right, torso;                                           // per point: how much it follows the left and right breast bones, and the trunk (breasts included)
         public byte[] limbs;                                                         // per point: which part of the body it follows, one bit each
@@ -27,6 +28,7 @@ namespace NexRush.PlotPhysics
     {
         public string refused;                                                       // a code, or null
         public ChestSide left, right;
+        public double sliders;                                                       // how much of the size (mean of both sides) comes from the body's sliders
         public double trunk;                                                         // width of the trunk, 1 = the reference torso
         public double tipY, axis;                                                    // first place of the wall: height of the tips (y), axis of the torso a fixed distance in front of the back (z)
         public double shift, tilt;                                                   // how far (m) and how much (m per m) it was then moved and tilted to meet the skin around the breasts
@@ -63,7 +65,65 @@ namespace NexRush.PlotPhysics
             while (raw > table[i + 1]) i++; return s[i] + (s[i + 1] - s[i]) * (raw - table[i]) / (table[i + 1] - table[i]);
         }
 
+        /// <summary>
+        /// The size of the body as it stands. If sliders are set, the body is read with all of them at 0 and the volume they add is counted from the skin itself: a chest
+        /// that sliders make big reaches past the grid and covers the skin the wall is fitted to, and would read up to a third too small.
+        /// </summary>
         public static ChestReading Read(ChestBody b)
+        {
+            var now = One(b); if (b.still == null || now.refused != null) return now; bool chest = false;
+            for (int i = 0; i < b.p.Length && !chest; i++) chest = b.torso[i / 3] > 0 && Math.Abs(b.p[i] - b.still[i]) > 1e-6; if (!chest) return now;   // a face slider changes nothing here
+            var r = One(new ChestBody { p = b.still, t = b.t, left = b.left, right = b.right, torso = b.torso, limbs = b.limbs }); if (r.refused != null) return now;
+            for (int k = 0; k < 2; k++)
+            {
+                ChestSide s = k == 0 ? r.left : r.right, seen = k == 0 ? now.left : now.right; double add = Swept(b, r.skin, k == 0 ? b.left : b.right, k == 0 ? 1 : -1); r.sliders += add / 2;
+                s.ml += add; s.low += add; s.high += add; s.clothedMl = seen.clothedMl + s.ml - seen.ml; s.hidden = seen.hidden; s.covered = seen.covered; s.tip = seen.tip;   // what lies on top is taken as it looks now
+            }
+            r.shift += r.tilt * (now.tipY - r.tipY); r.tipY = now.tipY; return r;    // the wall of the body without sliders, given at the height where the tips are now
+        }
+
+        const double Near = 0.03;                                                    // sliders count in full up to this far from the breast and fade out over the same distance again
+        /// <summary>Millilitres that the sliders add to one side: what the skin around the breast sweeps on its way from slider 0 to now. Below 0 if they make it smaller.</summary>
+        internal static double Swept(ChestBody b, bool[] skin, float[] w, int side)
+        {
+            double[] a = b.still, p = b.p; int n = w.Length; var own = new List<int>(); double oy = 0, oz = 0; double[] lo = { 9, 9, 9 }, hi = { -9, -9, -9 };
+            for (int i = 0; i < n; i++) if (skin[i] && w[i] > 0.05f && a[3 * i] * side > -0.01) { own.Add(i); oy += a[3 * i + 1]; oz += a[3 * i + 2]; for (int e = 0; e < 3; e++) { lo[e] = Math.Min(lo[e], a[3 * i + e]); hi[e] = Math.Max(hi[e], a[3 * i + e]); } }
+            if (own.Count == 0) return 0; oy /= own.Count; oz /= own.Count;          // seen from the middle plane, so the open edge there adds nothing
+
+            // the breast's own points in boxes, to find the nearest one quickly
+            const double Box = 0.02; int[] size = new int[3]; for (int e = 0; e < 3; e++) size[e] = (int)((hi[e] - lo[e]) / Box) + 1; var box = new List<int>[size[0] * size[1] * size[2]];
+            Func<int, int, int> at = (i, e) => (int)Math.Floor((a[3 * i + e] - lo[e]) / Box); foreach (int i in own) { int c = (at(i, 2) * size[1] + at(i, 1)) * size[0] + at(i, 0); (box[c] ?? (box[c] = new List<int>())).Add(i); }
+            var round = new List<int[]>(); for (int x = -3; x <= 3; x++) for (int y = -3; y <= 3; y++) for (int z = -3; z <= 3; z++) round.Add(new[] { x, y, z }); round.Sort((u, v) => (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]).CompareTo(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
+
+            var q = (double[])a.Clone(); var moved = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (!skin[i] || a[3 * i] * side <= -Near || Math.Abs(p[3 * i] - a[3 * i]) + Math.Abs(p[3 * i + 1] - a[3 * i + 1]) + Math.Abs(p[3 * i + 2] - a[3 * i + 2]) < 1e-9) continue;
+                bool far = false; for (int e = 0; e < 3; e++) far |= a[3 * i + e] < lo[e] - 2 * Near || a[3 * i + e] > hi[e] + 2 * Near; if (far) continue; double d = 4 * Near * Near; int cx = at(i, 0), cy = at(i, 1), cz = at(i, 2);
+                foreach (var g in round)
+                {
+                    int x = cx + g[0], y = cy + g[1], z = cz + g[2]; if (x < 0 || y < 0 || z < 0 || x >= size[0] || y >= size[1] || z >= size[2]) continue; var l = box[(z * size[1] + y) * size[0] + x]; if (l == null) continue;
+                    foreach (int j in l) { double dx = a[3 * i] - a[3 * j], dy = a[3 * i + 1] - a[3 * j + 1], dz = a[3 * i + 2] - a[3 * j + 2], dd = dx * dx + dy * dy + dz * dz; if (dd < d) d = dd; } if (d <= Near * Near) break;
+                }
+                double m = Math.Min(1, 2 - Math.Sqrt(d) / Near); if (m <= 0) continue; moved[i] = true; for (int e = 0; e < 3; e++) q[3 * i + e] += (p[3 * i + e] - a[3 * i + e]) * m;
+            }
+            double sum = 0, all = 0;
+            for (int k = 0; k < b.t.Length; k += 3)
+            {
+                int i = b.t[k], j = b.t[k + 1], h = b.t[k + 2]; if (!skin[i]) continue; double was = Six(a, i, j, h, oy, oz); all += was;
+                if ((moved[i] || moved[j] || moved[h]) && (a[3 * i] + a[3 * j] + a[3 * h]) * side > 0) sum += Six(q, i, j, h, oy, oz) - was;
+            }
+            return 1e6 / 6 * (all < 0 ? -sum : sum);                                 // all: the whole skin, says which way round its triangles are
+        }
+        /// <summary>Six times the volume between a triangle and a point on the middle plane.</summary>
+        static double Six(double[] p, int i, int j, int k, double oy, double oz)
+        {
+            double ax = p[3 * i], ay = p[3 * i + 1] - oy, az = p[3 * i + 2] - oz, bx = p[3 * j], by = p[3 * j + 1] - oy, bz = p[3 * j + 2] - oz, cx = p[3 * k], cy = p[3 * k + 1] - oy, cz = p[3 * k + 2] - oz;
+            return ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx);
+        }
+
+        /// <summary>Reads the points as they are.</summary>
+        static ChestReading One(ChestBody b)
         {
             var r = new ChestReading(); int n = b.left.Length; var piece = Pieces(b); var skin = r.skin = Skin(b, piece, r); if (skin == null) return r;
             int[] tip = { Top(b, skin, b.left), Top(b, skin, b.right) };
@@ -126,7 +186,7 @@ namespace NexRush.PlotPhysics
             const byte ends = ChestBody.Hand | ChestBody.Foot; Piece chest = null, body = null; int most = 0;
             foreach (var p in all.Values)
             {
-                if (p.Has(ends) && p.Limbs >= 3 && p.trunk > 20 && (body == null || p.trunk > body.trunk)) body = p;
+                if (p.Has(ends) && p.Limbs >= 3 && p.trunk > 20 && (body == null || p.Limbs > body.Limbs || p.Limbs == body.Limbs && p.trunk > body.trunk)) body = p;   // an outfit with its stockings can have more points, but fewer parts of the body
                 if (p.onLeft > 8 && p.onRight > 8) most = Math.Max(most, p.trunk);
             }
             if (most == 0) { r.refused = "bones_move_nothing"; return null; }

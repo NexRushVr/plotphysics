@@ -45,7 +45,7 @@ Check **Body height (m)** first: from the floor to the top of the head, without 
 
 Changed a body slider? Measure again.
 
-How exact is it? Take it as an estimate that is often a quarter off. An unusually round chest measures too small. On 17 of 18 common avatar bodies the button landed within one tested size of a simulated match by eye, but the two share some of their maths. Against an independent method it was 10 of 19. If something makes the number unsure, an orange box says why.
+How exact is it? Take it as an estimate that is often a quarter off. An unusually round chest measures too small, and so does a big one that is part of the model itself. If the outline sits inside the skin, drag it out by hand. What body sliders add is counted in full. On 17 of 18 common avatar bodies the button landed within one tested size of a simulated match by eye, but the two share some of their maths. Against an independent method it was 10 of 19. If something makes the number unsure, an orange box says why.
 
 ### Match it by eye
 
@@ -61,7 +61,7 @@ Do the lines sit too high or too low? Open **Is the outline in the wrong place?*
 
 ![Step 2: the size as a number, and the body height](docs/images/guide-2-type.png)
 
-Move the slider or type the number. The nine **Tested sizes** are under **More**. The window compares the volume with everyday things:
+Move the slider or type the number. The sizes with settings of their own are under **More**, at **Sizes to pick**. Above 985 mL the window says how sure a size is, down to "a guess". The window compares the volume with everyday things:
 
 | Size, one side | About as much as |
 | --- | --- |
@@ -77,7 +77,7 @@ You don't need an exact number. Pick the nearest size, finish, look at the previ
 
 ![Step 3: what is worn, strength and softness](docs/images/guide-3-feel.png)
 
-1. **What is worn:** choose **No bra, or only a loose top**, **Bikini, or a fitted stretch top**, **Bra** or **Sports bra**. [Pictures of all four](README.md#what-is-worn).
+1. **What is worn:** choose **No bra, or only a loose top**, **Bikini, or a fitted stretch top**, **Bra** or **Sports bra**. **Max support (estimate): very tight compression** is firmer than a sports bra, and only an estimate. [More about them](README.md#what-is-worn).
 2. **Strength (%):** 100 is what the simulation says. 0 does not move.
 3. **Softness:** 1 is normal, 2 is twice as soft.
 4. **A dial in my in-game menu** lets you turn the motion up and down while you play. **React to hands** lets it give way when a hand bumps into it.
@@ -102,16 +102,16 @@ While one of these garments is on, its support counts instead, also if it is sof
 
 ### Paste a recipe
 
-**Paste recipe** fills in size and feel from the [web page](https://nexrushvr.github.io/plotphysics/). Press *Copy recipe* there first. You don't need the web page.
+**Paste recipe** fills in size and feel from the [web page](https://nexrushvr.github.io/plotphysics/). Press *Copy recipe* there first. The window lists every value that changes. A size you measured or set yourself stays, unless you press the button that takes the one from the recipe. You don't need the web page.
 
 ## Step 4: Ready
 
 ![Step 4: the avatar's rank and the settings](docs/images/guide-4-ready.png)
 
 1. The first sentence says whether your avatar's rank changes on PC and on Quest. **Details** lists what happens on the uploaded copy, and the cost.
-2. Press **Put it on my avatar**.
-3. Press **Preview** to see it move, and **Stop the preview** when you're done. Nothing from it is kept.
-4. Press **Test the upload** if you want. It builds a copy, checks it and throws it away. Nothing is uploaded.
+2. Press **Put it on my avatar**. If this would take your avatar above VRChat's limits for Android and iOS, the window says what you would lose there, and you have to tick a box first.
+3. Press **Preview** to see it move, and **Stop the preview** when you're done. The Scene view turns to the chest; **Look at the chest** brings it back there. Nothing from the preview is kept.
+4. Press **Test the upload** if you want. It builds a copy, checks it and throws it away. Nothing is uploaded. It can't see what other tools do later in a real upload.
 5. Save the scene with Ctrl+S and upload the way you always do. The window never uploads for you.
 
 **Changed your mind?** Go back, change it, and press **Update my avatar**. Or press **Take it off**: your avatar is then as it was before.
@@ -129,7 +129,7 @@ First press **Test the upload** in step 4. It checks your avatar and says what t
 | You see | Why | Do this |
 | --- | --- | --- |
 | **1. Nothing moves** | The dial is all the way down, **Strength** is 0, or the upload is older than your change. Modular Avatar's *Manual bake* also leaves PlotPhysics out. | Turn the dial to the middle. Press **Preview** in Unity. If it moves there, upload again the normal way. |
-| **2. The upload stops** | PlotPhysics stops when it would have to guess, for example when several bones could be the chest or the dial doesn't fit into the avatar's 256 synced bits. | Press **Test the upload** and follow the message. Dial doesn't fit? Turn off **A dial in my in-game menu**, or free some parameters. If the test goes well but the upload stops, it was probably another tool: look for the first red line in the Console. |
+| **2. The upload stops** | PlotPhysics stops when it would have to guess, for example when several bones could be the chest or the dial doesn't fit into the avatar's 256 synced bits. | Press **Test the upload** and follow the message. Dial doesn't fit? Turn off **A dial in my in-game menu**, or free some parameters. If the test goes well but the upload stops, it was probably another tool: look for the first red line in the Console. Does it say that the avatar already has another breast physics add-on? Then use only one of the two. |
 | **3. The wrong part moves, or only one side** | The bones were found by their names, and the names were misleading. | In step 1, drag the right bones into **Left bone** and **Right bone**. |
 | **4. Clothes swing on their own, or skin pokes through** | The outfit has its own PhysBones on chest bones with other names, so it moves twice. Or it was made for less movement. | Click your avatar and look at the PlotPhysics component: is the outfit's chest PhysBone in the list of those that are replaced? If not, remove it from the outfit, in a copy of your project. For skin, lower **Strength** or choose more support. |
 | **5. The support doesn't change with the clothes** | The garment isn't linked, or your menu only makes it invisible. | Link it in step 3 under **More options**. Your menu has to switch the garment's object on and off. |
@@ -137,7 +137,7 @@ First press **Test the upload** in step 4. It checks your avatar and says what t
 | **7. Too much or too little, or wrong after a body slider** | The size is fixed when you set it up. It doesn't follow a chest slider in your game menu. | Set the slider the way you wear it, press **Measure my avatar** again, then **Update my avatar**. Use the dial for small changes in the game. |
 | **8. A friend sees something else, or it looks different on a clone** | Each person's game works out the motion itself, and we haven't tested yet how well it matches. PlotPhysics together with Echo Easy clones isn't tested yet either. | Ask your friend to show your avatar fully in their safety settings. Still different? Please report what each of you sees. |
 
-**Not in the list?** Press **Copy problem report** in any step of the window and paste it [into a report](https://github.com/NexRushVr/plotphysics/issues/new/choose). It holds versions, settings and counts, no names and no paths. If the upload stops, add the file `Logs/PlotPhysics/last-build.txt` from your project folder: it says how far the build came. It names bones and clothes, so read it first. Reports are public.
+**Not in the list?** Press **Copy problem report** in any step of the window and paste it [into a report](https://github.com/NexRushVr/plotphysics/issues/new/choose). It holds versions, settings and counts, no names and no paths. If the upload stops, add the file `Logs/PlotPhysics/last-build.txt` from your project folder: it says how far the build came. It names bones and clothes, so read it first. Reports are public and need a free GitHub account.
 
 **Going back:** press **Take it off** and upload again. Your old PhysBones were never removed from your scene.
 
@@ -159,7 +159,7 @@ The [web page](https://nexrushvr.github.io/plotphysics/) also shows plain PhysBo
 In the [comparison with the simulation](README.md#how-close-is-it), the avatar's own bones get about 70% for dancing with still arms and 80% for running. With three added objects per side it is about 50% and 70%.
 
 <!-- numbers:by-hand -->
-PlotPhysics gets 44% for the same dances and 58% for running.
+PlotPhysics gets 46% for the same dances and 56% for running.
 <!-- /numbers -->
 
 These numbers come from the page's own copy of the physics. A script in Unity agreed with them to within 2 points on average. Nobody has built one by hand on a real avatar yet. At full running speed the chest can also shake: about 1 mm on a single bone, up to 5 mm on two bones in a row, and with the three added objects 4 to 6 mm in a bra and 12 to 16 mm without.

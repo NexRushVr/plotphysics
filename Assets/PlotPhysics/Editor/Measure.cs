@@ -66,16 +66,16 @@ namespace NexRush.PlotPhysics
             var o = new MeasureResult { body_height_m = Math.Round(k.height, 3), body_height_guessed = k.heightGuessed }; var body = new BodyReader(k);
             if (!body.Read()) return Refuse(o, "no_mesh", "No visible mesh on this avatar is moved by its breast bones.", "Turn on the avatar's body in the scene, or pick other breast bones, then measure again.");
             o.place = body.place;
-            double off = body.heightByEyes > 0 ? body.heightByEyes / 1.70 : 1; string heightText = "The body height in use is " + k.height.ToString("0.00") + " m, but by the eyes of the model it is about " + (off * k.height).ToString("0.00") + " m. The size depends strongly on it.", heightFix = k.heightGuessed ? "Correct the view position in the VRC Avatar Descriptor, or type the body height under Fine tuning, then measure again." : "Correct the body height under Fine tuning, then measure again.";
+            var r = ChestVolume.Read(body.body); double tall = body.HeightByEyes(r.skin), off = tall > 0 ? tall / 1.70 : 1; string heightText = "The body height in use is " + k.height.ToString("0.00") + " m, but by the eyes of the model it is about " + (off * k.height).ToString("0.00") + " m. The size depends strongly on it.", heightFix = k.heightGuessed ? "Correct the view position in the VRC Avatar Descriptor, or type the body height under Fine tuning, then measure again." : "Correct the body height under Fine tuning, then measure again.";
             if (Math.Abs(off - 1) > 0.25) { o.place = null; return Refuse(o, "height_wrong", heightText, heightFix); }
-            var r = ChestVolume.Read(body.body); if (r.left == null) o.place = null;
+            if (r.left == null) o.place = null;
             if (r.left != null)
             {
                 o.place.width = (float)r.trunk; o.place.tipY = (float)r.tipY; o.place.axisZ = (float)(r.axis + r.shift); o.place.tilt = (float)r.tilt;
                 double c = (r.left.clothedMl + r.right.clothedMl) / 2; if (Math.Max(r.left.hidden, r.right.hidden) > 0.02) o.outside_of_clothes_ml = Whole(c);
             }
             if (r.refused == "bones_move_nothing") return Refuse(o, r.refused, "The breast bones hardly move the visible mesh, so it is not clear where the breasts are.", "Check the left and right bone, or match the size by eye.");
-            if (r.refused != null) return Refuse(o, r.refused, "Part of the chest is missing from the avatar's skin. It was probably cut away under the clothes, so there is nothing to measure." + (o.outside_of_clothes_ml > 0 ? " The outside of the clothes would be about " + Ml(o.outside_of_clothes_ml) + "." : ""), "Match the size by eye, or turn on the full body mesh and measure again.");
+            if (r.refused != null) return Refuse(o, r.refused, "Part of the chest is missing from the avatar's skin. It was probably cut away under the clothes, or an outfit was taken for the skin." + (o.outside_of_clothes_ml > 0 ? " The outside of the clothes would be about " + Ml(o.outside_of_clothes_ml) + "." : ""), "Hide the clothes, turn on the full body mesh and measure again, or match the size by eye.");
 
             double l = r.left.ml, q = r.right.ml, ml = (l + q) / 2, low = (r.left.low + r.right.low) / 2, high = (r.left.high + r.right.high) / 2;
             if (ml < 15) return Refuse(o, "nearly_flat", "There is hardly any breast volume in front of this chest.", "If that looks wrong, match the size by eye.");
@@ -84,11 +84,12 @@ namespace NexRush.PlotPhysics
             if (r.unsureSkin) say("skin_unsure", "This body is made of separate parts, so clothing may have been taken for skin.", "Hide the clothes and measure again, or compare by eye.");
             if (Math.Abs(l - q) > 0.15 * ml) say("sides_differ", "Left and right differ by " + (100 * Math.Abs(l - q) / ml).ToString("0") + "%. The tool uses one size for both sides.", "Check that both breast bones are right and that no slider changes only one side.");
             if (Math.Max(r.left.hidden, r.right.hidden) > 0.3 && o.outside_of_clothes_ml > 1.6 * ml) say("clothes_much_bigger", "The skin was measured under the clothes. The outside of the clothes would be about " + Ml(o.outside_of_clothes_ml) + ".", "If the body was shrunk to fit under these clothes, reset that slider and measure again.");
-            if (ml < ChestShape.Sizes[0] * 0.9 || ml > ChestShape.Sizes[8] * 1.1) say("outside_tested_sizes", "The tested sizes go from " + Ml(ChestShape.Sizes[0]) + " to " + Ml(ChestShape.Sizes[8]) + ". Outside of that the nearest one is used.", "Nothing to do.");
+            if (ml - r.sliders > 900) say("may_read_small", "Big chests can read too small.", "If the outline sits inside the skin, drag it out by hand.");   // big in the mesh itself; what sliders add is counted in full
+            var sizes = Presets.Sizes(); string basis = Presets.Basis((float)ml); if (ml < sizes[0] * 0.9 || ml > sizes.Last() * 1.1) say("outside_tested_sizes", "The settings go from " + Ml(sizes[0]) + " to " + Ml(sizes.Last()) + ". Outside of that the nearest one is used.", "Nothing to do."); else if (basis != "") say("outside_tested_sizes", "Only sizes up to " + Ml(Presets.Fitted()) + " are fitted to the simulation. " + SetupText.Get("basis_" + basis, false), "Nothing to do.");
             if (Math.Abs(off - 1) > 0.08) say("height_doubtful", heightText, heightFix);
 
             o.ok = true; o.likely_ml = Whole(ml); o.low_ml = Whole(low); o.high_ml = Whole(high); o.left_ml = Whole(l); o.right_ml = Whole(q); o.own_chest_ml = o.likely_ml; o.left_right_difference_percent = Math.Round(100 * (l - q) / ml, 1);
-            o.nearest_tested_ml = ChestShape.Sizes[ChestShape.NearestSize(ml)]; o.confidence = p.Count(x => x.code != "outside_tested_sizes") > 0 ? "rough" : "good";
+            o.nearest_tested_ml = sizes.OrderBy(x => Math.Abs(Math.Log(ml / x))).First(); o.confidence = p.Count(x => x.code != "outside_tested_sizes") > 0 ? "rough" : "good";
             o.method = "Volume between the skin and a common chest wall fitted to this body, rest pose, current sliders, scaled to 1.70 m."; o.problems = p.ToArray();
             var used = new HashSet<int>(); for (int i = 0; i < r.skin.Length; i++) if (r.skin[i] && body.body.left[i] + body.body.right[i] > 0.3f) used.Add(body.part[i]); o.meshes = used.Select(i => body.names[i]).ToArray(); return o;
         }

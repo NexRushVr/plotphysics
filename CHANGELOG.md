@@ -2,6 +2,35 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.1.0-beta.2
+
+Your settings stay. To get the new motion, upload your avatar again.
+
+**Better motion**
+- Bounces are bigger: a hop now reaches 86 to 101% of the simulation's movement, before it was 59 to 81%.
+- The price: some dances now move about 15 to 30% more than the simulation. If it is too much, turn the dial down.
+- Sizes up to 3,000 mL. Above 985 mL the window says how sure a size is, down to "a guess".
+- New choice "Max support" for very tight compression, an estimate.
+
+**Better size**
+- **Measure my avatar** counts what body sliders add in full. Big chests read up to a third too small before, so measure again if yours is big.
+- No more false alarm about the height for avatars in heels, and an outfit is no longer taken for the skin.
+- The outline goes up to 3,000 mL and holds what its number says.
+
+**Safer**
+- Bones on the head, such as ears, are never suggested, and picking them by hand stops with a message.
+- The upload stops when another breast physics add-on moves the same chest.
+- Before an avatar goes above VRChat's limits for Android and iOS, the tool asks. Uploads for Android and iOS stop then.
+- Works with VRChat SDK 3.9.0 and newer, so adding it leaves the SDK of most projects alone. Below 3.10.6, arm swing is left out.
+
+**Easier**
+- **Preview** turns the Scene view to the chest, and says when the avatar is hidden.
+- **Paste recipe** lists every value it changes and keeps a size you measured or set.
+- Swimsuits are guessed as bra, compression tops, binders and shapewear as sports bra.
+- VCC and ALCOM can take over from a copy in `Assets/PlotPhysics`. Two copies in one project no longer break the VRChat SDK.
+- One sentence instead of errors when the VRChat SDK is missing. Fewer wrong notes, and no English left in the Japanese window.
+- Web page: a change shows at once, also while paused or with animations turned off.
+
 ## 0.1.0-beta.1
 
 First public test version, under the MIT License.

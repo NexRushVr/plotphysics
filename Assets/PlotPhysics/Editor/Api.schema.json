@@ -22,7 +22,7 @@
       "properties": {
         "recipe": {"const": 1, "description": "Version of the recipe."},
         "size_ml": {"type": "number", "minimum": 20, "maximum": 5000, "description": "Volume of one breast in millilitres, on a body 1.70 m tall."},
-        "support": {"enum": ["none", "bikini", "bra", "sports"], "description": "What is worn when none of the linked clothes is on. none = no bra, or only a loose top. bikini = bikini, or a fitted stretch top. bra. sports = sports bra."},
+        "support": {"enum": ["none", "bikini", "bra", "sports", "max"], "description": "What is worn when none of the linked clothes is on. none = no bra, or only a loose top. bikini = bikini, or a fitted stretch top. bra. sports = sports bra. max = very tight compression, an estimate."},
         "softness": {"type": "number", "minimum": 0.2, "maximum": 5, "default": 1, "description": "1 = average, 2 = twice as soft. Measured from 1 to 2."},
         "damping": {"type": "number", "minimum": 0.1, "maximum": 10, "default": 1, "description": "Not used yet, leave it at 1."},
         "strength": {"type": "number", "minimum": 0, "maximum": 5, "default": 1, "description": "1 = true to life, 0 = still."},
@@ -37,6 +37,7 @@
         "softness_dial": {"type": "boolean", "default": false, "description": "A second dial, 8 more bits."},
         "touch": {"type": "boolean", "default": true, "description": "Hands can push the chest."},
         "arm_levers": {"type": "boolean", "default": true, "description": "Follow arm swing: adds the small pull of swinging arms. 3 more constraints. Left out, with a note, if the avatar has no Humanoid rig."},
+        "mobile_loss_accepted": {"type": "boolean", "default": false, "description": "Only if the person clearly says yes: this avatar may lose all PhysBones, contacts and constraints on Android and iOS, because it goes above a limit there. See the code mobile_limits. Left out = an earlier yes stays."},
         "clothes": {"type": "array", "items": {"$ref": "#/$defs/garment"}, "description": "While one of these is switched on, its support counts instead of support, also if it is softer; if several are on, the firmest one wins. Left out = the links that exist stay. [] = none."},
         "left_bone": {"type": "string", "default": "", "description": "Path below the avatar as inspect prints it, or a name that occurs once. Empty = automatic. Left as the avatar sees it."},
         "right_bone": {"type": "string", "default": "", "description": "See left_bone."},
@@ -47,7 +48,7 @@
       "type": "object", "additionalProperties": false, "required": ["item", "support"],
       "properties": {
         "item": {"type": "string", "minLength": 1, "description": "The object that is switched on and off with the garment: path below the avatar, or a name that occurs once."},
-        "support": {"enum": ["none", "bikini", "bra", "sports"]}
+        "support": {"enum": ["none", "bikini", "bra", "sports", "max"]}
       }
     },
     "problem": {
@@ -93,8 +94,8 @@
         "measured": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["likely_ml", "low_ml", "high_ml", "nearest_tested_ml", "confidence"], "properties": {"likely_ml": {"type": "number"}, "low_ml": {"type": "number"}, "high_ml": {"type": "number"}, "nearest_tested_ml": {"type": "number"}, "confidence": {"enum": ["good", "rough"]}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}}}], "description": "measure: per side, on a body 1.70 m tall, the same unit as size_ml. A proposal: an unusually round chest can read too low, so a person should check it by eye. Null when there is no number."},
         "settings": {"$ref": "#/$defs/settings", "description": "plan, apply: every setting with its final value."},
         "changes": {"type": "array", "items": {"type": "object", "required": ["setting", "from", "to"]}, "description": "plan, apply: what differs from the avatar before. Empty = nothing to do."},
-        "uses": {"type": "object", "properties": {"size_ml": {"type": "number"}, "between_sizes_ml": {"type": "array", "items": {"type": "number"}}, "support": {"type": "string"}, "softness": {"type": "number"}, "text": {"type": "string"}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}, "size_on_this_body_ml": {"type": "number"}}, "description": "The tested settings that are really used, the body height they are scaled to, and where that height came from."},
-        "on_upload": {"type": "object", "required": ["adds_constraints", "adds_physbones", "removes_physbones", "adds_contacts", "adds_synced_bits", "adds_menu_entry"], "description": "What happens on the copy that VRChat uploads. The avatar in the scene keeps its PhysBones."},
+        "uses": {"type": "object", "properties": {"size_ml": {"type": "number"}, "size_basis": {"enum": ["fitted", "between", "extended", "guess"], "description": "How sure the settings for this size are."}, "between_sizes_ml": {"type": "array", "items": {"type": "number"}}, "support": {"type": "string"}, "softness": {"type": "number"}, "text": {"type": "string"}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}, "size_on_this_body_ml": {"type": "number"}}, "description": "The tested settings that are really used, the body height they are scaled to, and where that height came from."},
+        "on_upload": {"type": "object", "required": ["adds_constraints", "adds_physbones", "removes_physbones", "adds_contacts", "adds_synced_bits", "adds_menu_entry"], "properties": {"moves_to_more_page": {"type": ["string", "null"], "description": "The first page of the avatar's menu is full, so its last entry moves to a new page called More, together with ours."}}, "description": "What happens on the copy that VRChat uploads. The avatar in the scene keeps its PhysBones."},
         "cost": {"type": "object", "required": ["constraints_before", "constraints_after", "physbones_before", "physbones_after", "contacts_before", "contacts_after", "synced_bits_before", "synced_bits_after", "synced_bits_max", "rank_pc_before", "rank_pc_after", "rank_android_before", "rank_android_after"]},
         "trial_build_ok": {"type": "boolean", "description": "verify: the throwaway copy was built and looks right."},
         "build_log": {"type": "string", "description": "verify: a text file about this build, seen from the project folder. Send it when you ask for help. Uploads and Play mode write the same file."}

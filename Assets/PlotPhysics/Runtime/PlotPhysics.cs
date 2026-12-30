@@ -12,12 +12,13 @@ namespace NexRush.PlotPhysics
         /// <summary>The same without spaces, for hidden objects, the menu parameters and the temporary folder.</summary>
         public const string Id = "PlotPhysics";
         /// <summary>The full version, as in the name of the release. package.json leaves out the part about a test version.</summary>
-        public const string Version = "0.1.0-beta.1";
+        public const string Version = "0.1.0-beta.2";
         /// <summary>Size a new component starts with, in mL.</summary>
         public const float DefaultSize = 534.21f;
     }
 
-    public enum Support { None, Bikini, Bra, Sports }
+    // Saved as a number on every avatar, softest to firmest: new ones only at the end
+    public enum Support { None, Bikini, Bra, Sports, Max }
 
     /// <summary>
     /// One more bone that is moved. It gets gain * (movement of the breast), measured from its own resting place, in body axes where x points away
@@ -76,5 +77,7 @@ namespace NexRush.PlotPhysics
         public float bodyHeight;
 
         public bool adultConfirmed;
+        [Tooltip("Yes, this avatar may lose all its PhysBones, contacts and constraints on Android and iOS, because this tool takes it above a limit there.")]
+        public bool mobileLossAccepted;
     }
 }

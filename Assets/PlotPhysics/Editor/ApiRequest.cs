@@ -28,6 +28,7 @@ namespace NexRush.PlotPhysics
             Switch("touch", true, c => c.touch, (c, v) => c.touch = v),
             Switch("arm_levers", true, c => c.armSwing, (c, v) => c.armSwing = v),
             new Setting { group = "options", key = "clothes", normal = new JsonObject[0], keep = true, get = c => ApiClothes.Read(c), set = ApiClothes.Write },   // keep: a list that is left out does not undo somebody's work
+            new Setting { group = "options", key = "mobile_loss_accepted", normal = false, keep = true, get = c => c.mobileLossAccepted, set = (c, v) => c.mobileLossAccepted = (bool)v },   // a yes is asked for once
             Bone("left_bone", c => c.leftBone, (c, v) => c.leftBone = v),
             Bone("right_bone", c => c.rightBone, (c, v) => c.rightBone = v),
             Number("options", "body_height_m", 0, 0, 100, c => c.bodyHeight, (c, v) => c.bodyHeight = v),

@@ -22,7 +22,10 @@
   "licensesUrl": "https://github.com/NexRushVr/plotphysics/blob/main/NOTICE",
   "documentationUrl": "https://github.com/NexRushVr/plotphysics#readme",
   "changelogUrl": "https://github.com/NexRushVr/plotphysics/blob/main/CHANGELOG.md",
+  "legacyFolders": {
+    "Assets\\PlotPhysics": "5b8e0c7d3f9a4d21b6c4e9f10a72d358"
+  },
   "vpmDependencies": {
-    "com.vrchat.avatars": ">=3.10.6"
+    "com.vrchat.avatars": ">=3.9.0"
   }
 }

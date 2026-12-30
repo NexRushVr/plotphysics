@@ -61,6 +61,9 @@ namespace NexRush.PlotPhysics
             var fx = CopyFx(d, temp); AddLayer(fx, d.transform, drives, dials, s.support, Clothes.Levels(s)); temp.Save(fx); EditorUtility.SetDirty(d);
         }
 
+        /// <summary>The first page of the avatar's menu is full. Then this entry moves to a second page, "More", together with ours.</summary>
+        public static string MovesToMore(VRCAvatarDescriptor d) { var c = d.customExpressions && d.expressionsMenu ? d.expressionsMenu.controls : null; return c != null && c.Count >= VRCExpressionsMenu.MAX_CONTROLS ? c[c.Count - 1].name : null; }
+
         static void Menu(PlotPhysics s, VRCAvatarDescriptor d, bool custom, bool two, Dictionary<string, float> dials, TempFolder temp)
         {
             string full = Full(s, d); if (full != null) { if (!CanCompress) throw new BuildError(full, "parameters_full"); Debug.LogWarning("[" + ToolInfo.Name + "] " + full + " VRCFury is installed and may compress the parameters, so the build goes on.", d); }

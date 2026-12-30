@@ -13,7 +13,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The text that the test page copies.</summary>
         [Serializable] class Recipe { public int recipe; public float size_ml = -1, softness = -1, damping = -1, strength = -1, side_scale = -1, forward_scale = -1; public string support = ""; }
 
-        Skeleton found; PresetChoice preset; BuildError problem; string note; bool noteBad; bool tuning, stale = true;
+        Skeleton found; PresetChoice preset; BuildError problem; string note; bool noteBad; float offered; bool tuning, stale = true;
 
         // Reading the skin of a large avatar takes a moment, so it is done after a change and not on every repaint.
         void OnEnable() { EditorApplication.hierarchyChanged += Stale; Undo.undoRedoPerformed += Stale; }
@@ -37,8 +37,9 @@ namespace NexRush.PlotPhysics
             if (preset != null) EditorGUILayout.HelpBox(preset.text, preset.clamped ? MessageType.Warning : MessageType.None);
             if (GUILayout.Button(new GUIContent("Open the step-by-step window", "The same settings with pictures, in four steps."))) SetupWindow.Open(s.gameObject);
             SetupReport.Button(s.gameObject);
-            if (GUILayout.Button(new GUIContent("Paste recipe", "Fills in the settings you copied from the test page."))) { serializedObject.ApplyModifiedProperties(); Undo.RecordObject(s, "Paste recipe"); noteBad = !Paste(s, EditorGUIUtility.systemCopyBuffer, out note); EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); serializedObject.Update(); stale = true; }
+            if (GUILayout.Button(new GUIContent("Paste recipe", "Fills in the settings you copied from the test page."))) { serializedObject.ApplyModifiedProperties(); Undo.RecordObject(s, "Paste recipe"); noteBad = !Paste(s, SetupReport.Copied(), out note, out offered); EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); serializedObject.Update(); stale = true; }
             if (note != null) EditorGUILayout.HelpBox(note, noteBad ? MessageType.Error : MessageType.Info);
+            if (note != null && offered > 0 && GUILayout.Button("Use " + offered.ToString("0") + " mL from the recipe")) { serializedObject.FindProperty("sizeMl").floatValue = offered; note = "Size: " + s.sizeMl.ToString("0") + " > " + offered.ToString("0") + " mL."; offered = 0; }
             EditorGUILayout.Space();
             Check("slider", "In-game dial", "A dial in your avatar's menu. Middle = the settings here, down = still, up = softest.");
             if (s.slider)
@@ -103,9 +104,10 @@ namespace NexRush.PlotPhysics
             if (l.Count == 0) return; Info(title); using (new EditorGUI.DisabledScope(true)) foreach (var p in l) EditorGUILayout.ObjectField(p, typeof(Component), true);
         }
 
-        /// <summary>Reads a recipe. Keys that are missing keep their value. Nothing changes if any value makes no sense.</summary>
-        public static bool Paste(PlotPhysics s, string text, out string message)
+        /// <summary>Reads a recipe. Keys that are missing keep their value. Nothing changes if any value makes no sense. The message names everything that changed. A size that is not the one a new component starts with stays, and offered is then the size of the recipe.</summary>
+        public static bool Paste(PlotPhysics s, string text, out string message, out float offered)
         {
+            offered = 0;
             Recipe r = null; try { r = JsonUtility.FromJson<Recipe>((text ?? "").Trim()); } catch (ArgumentException) { }
             if (r == null || r.recipe == 0) { message = "The clipboard does not hold a recipe. Press \"Copy recipe\" on the test page first."; return false; }
             if (r.recipe != 1) { message = "This recipe is newer than this version of " + ToolInfo.Name + ". Update the tool."; return false; }
@@ -114,8 +116,11 @@ namespace NexRush.PlotPhysics
             bool Bad(float v, float lo, float hi) { return v != -1 && !(v >= lo && v <= hi); }
             if (Bad(r.size_ml, 20, 5000) || Bad(r.softness, 0.2f, 5) || Bad(r.damping, 0.1f, 10) || Bad(r.strength, 0, 5) || Bad(r.side_scale, 0, 5) || Bad(r.forward_scale, 0, 5)) { message = "The recipe has a number that is out of range. Copy it again from the test page."; return false; }
             float Or(float v, float old) { return v == -1 ? old : v; }
-            s.sizeMl = Or(r.size_ml, s.sizeMl); s.support = (Support)sup; s.softness = Or(r.softness, s.softness); s.damping = Or(r.damping, s.damping); s.strength = Or(r.strength, s.strength); s.sideScale = Or(r.side_scale, s.sideScale); s.forwardScale = Or(r.forward_scale, s.forwardScale);
-            message = "Recipe pasted: " + s.sizeMl.ToString("0") + " mL, " + Presets.Label(s.support) + ", strength " + (s.strength * 100).ToString("0") + "%."; return true;
+            var was = new[] { s.sizeMl, s.softness, s.damping, s.strength * 100, s.sideScale * 100, s.forwardScale * 100 }; var worn = s.support; bool own = Mathf.Abs(s.sizeMl / ToolInfo.DefaultSize - 1) > 0.001f; if (own && r.size_ml != -1 && Mathf.Abs(r.size_ml / s.sizeMl - 1) > 0.005f) offered = r.size_ml;
+            if (offered == 0) s.sizeMl = Or(r.size_ml, s.sizeMl); s.support = (Support)sup; s.softness = Or(r.softness, s.softness); s.damping = Or(r.damping, s.damping); s.strength = Or(r.strength, s.strength); s.sideScale = Or(r.side_scale, s.sideScale); s.forwardScale = Or(r.forward_scale, s.forwardScale);
+            var now = new[] { s.sizeMl, s.softness, s.damping, s.strength * 100, s.sideScale * 100, s.forwardScale * 100 }; var names = new[] { "size (mL)", "softness", "damping", "strength (%)", "side to side (%)", "forward and back (%)" };
+            var changes = Enumerable.Range(0, now.Length).Where(i => Mathf.Abs(now[i] - was[i]) > 0.005f).Select(i => names[i] + " " + was[i].ToString(i == 1 || i == 2 ? "0.##" : "0") + " > " + now[i].ToString(i == 1 || i == 2 ? "0.##" : "0")).ToList(); if (s.support != worn) changes.Insert(0, Presets.Label(worn) + " > " + Presets.Label(s.support));
+            message = (changes.Count == 0 ? "Recipe pasted. Nothing changed, you had the same values." : "Recipe pasted. It changed: " + string.Join(", ", changes) + ".") + (offered > 0 ? " Your size stays " + s.sizeMl.ToString("0") + " mL. The recipe was made with " + offered.ToString("0") + " mL." : ""); return true;
         }
     }
 }

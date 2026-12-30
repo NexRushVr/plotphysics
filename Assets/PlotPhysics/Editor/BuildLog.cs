@@ -60,6 +60,8 @@ namespace NexRush.PlotPhysics
         }
 
         static string tools;
+        /// <summary>Whether anything else changes avatars during a build in this project.</summary>
+        public static bool OtherTools { get { return Tools() != "none"; } }
         /// <summary>Everything that takes part in an avatar build, with its version: what VRChat calls for each avatar, and the plugins of NDMF (Modular Avatar, Avatar Optimizer and others).</summary>
         static string Tools()
         {

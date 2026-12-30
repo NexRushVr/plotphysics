@@ -22,6 +22,8 @@ namespace NexRush.PlotPhysics
     {
         /// <summary>Where the text goes. The tests put something else here, so that they leave the clipboard of the PC alone.</summary>
         internal static Action<string> Clipboard = text => EditorGUIUtility.systemCopyBuffer = text;
+        /// <summary>What the person copied last. The tests put something else here, so that they never touch the clipboard of the PC.</summary>
+        internal static Func<string> Copied = () => EditorGUIUtility.systemCopyBuffer;
 
         /// <summary>The button for a window: with one line next to it that says what happens to the text.</summary>
         public static void Add(VisualElement parent, bool japanese, Func<string> text)

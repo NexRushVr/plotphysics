@@ -20,8 +20,8 @@ namespace NexRush.PlotPhysics
     {
         const string Menu = "Tools/" + ToolInfo.Name + "/Set up my avatar";
 
-        [SerializeField] GameObject avatar; [SerializeField] string avatarPath = "", choices = ""; [SerializeField] int step; [SerializeField] float height; [SerializeField] bool adult, japanese, playing;
-        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; List<string[]> worn; bool more; Vector3 homeAt; Quaternion homeTurn; string move = "";
+        [SerializeField] GameObject avatar; [SerializeField] string avatarPath = "", choices = ""; [SerializeField] int step; [SerializeField] float height; [SerializeField] bool adult, japanese, playing, ownSize, showChest; [SerializeField] Vector3 aim; [SerializeField] Quaternion aimTurn; [SerializeField] float aimSize;      // ownSize: measured or set by hand, so a recipe does not replace it without asking
+        JsonObject settings; ScrollView body; VisualElement page; Button back, next; readonly List<Button> tabs = new List<Button>(); string heightFrom = "view_position"; Problem heightBad; Answer measured; SliderInt size; ObjectField field; List<string[]> worn; bool more; Vector3 homeAt; Quaternion homeTurn; string move = ""; int wait; float offered; readonly List<string> pasted = new List<string>();
 
         [MenuItem(Menu)] static void OpenMenu() { Open(null); }
         /// <summary>Opens the window, for one avatar or for the one that is selected.</summary>
@@ -58,14 +58,14 @@ namespace NexRush.PlotPhysics
 
         internal void Choose(GameObject g)
         {
-            avatar = g; adult = false; measured = null; height = 0; Ghost.Hide(); Ghost.UpCm = Ghost.ForwardCm = 0; Normal(); step = 0; avatarPath = "";
+            avatar = g; adult = false; measured = null; height = 0; Ghost.Hide(); Ghost.UpCm = Ghost.ForwardCm = 0; Normal(); step = 0; avatarPath = ""; ownSize = false;
             if (g) { avatarPath = Names.Path(g.transform, null); Load(Api.Do("inspect", null, g)); } choices = settings.ToString(); if (page != null) Draw();
         }
         /// <summary>An avatar that has the component already starts with its settings.</summary>
         void Load(Answer a)
         {
             var c = a.body["installed"] as JsonObject; if (c == null) return; adult = (bool)c["adult_confirmed"];
-            foreach (var s in Setting.All) ((JsonObject)settings[s.group])[s.key] = ((JsonObject)c[s.group])[s.key]; worn = null;
+            foreach (var s in Setting.All) ((JsonObject)settings[s.group])[s.key] = ((JsonObject)c[s.group])[s.key]; worn = null; ownSize = Mathf.Abs(Number("size_ml") / ToolInfo.DefaultSize - 1) > 0.001f;
         }
 
         // ---- frame ----
@@ -77,7 +77,7 @@ namespace NexRush.PlotPhysics
         }
         void OnDisable() { Undo.undoRedoPerformed -= Again; EditorApplication.playModeStateChanged -= PlayChanged; EditorApplication.update -= Move; Ghost.Hide(); }
         void Again() { if (page != null) Draw(); }
-        void PlayChanged(PlayModeStateChange s) { move = ""; if (s == PlayModeStateChange.ExitingEditMode) playing = true; if (s == PlayModeStateChange.EnteredEditMode || s == PlayModeStateChange.EnteredPlayMode) Again(); if (s == PlayModeStateChange.EnteredEditMode) playing = false; }
+        void PlayChanged(PlayModeStateChange s) { move = ""; if (s == PlayModeStateChange.ExitingEditMode) playing = true; if (s == PlayModeStateChange.EnteredPlayMode && showChest) { showChest = false; wait = 4; } if (s == PlayModeStateChange.EnteredEditMode || s == PlayModeStateChange.EnteredPlayMode) Again(); if (s == PlayModeStateChange.EnteredEditMode) playing = false; }
 
         internal static StyleSheet Style(EditorWindow w) { return AssetDatabase.LoadAssetAtPath<StyleSheet>(Path.GetDirectoryName(AssetDatabase.GetAssetPath(MonoScript.FromScriptableObject(w))) + "/SetupWindow.uss"); }   // the file next to the scripts
 
@@ -166,10 +166,10 @@ namespace NexRush.PlotPhysics
                 float v = Number("size_ml"); var m = measured != null ? measured.body["measured"] as JsonObject : null; bool fresh = m != null && Ten(m["likely_ml"]) == v;           // one whole number: the size that is set now
                 says.text = (fresh ? T("size_range", N(v), N(Ten(m["low_ml"])), N(Ten(m["high_ml"]))) : T("size_plain", N(v))) + " " + T(Ghost.Visible ? "size_look" : fresh ? "size_compare" : "size_unsure");
                 like.text = T("like", T(v <= 150 ? "like_150" : v <= 250 ? "like_250" : v <= 370 ? "like_370" : v <= 470 ? "like_470" : v <= 570 ? "like_600" : v <= 700 ? "like_700" : v <= 820 ? "like_800" : v <= 1100 ? "like_1100" : "like_more"));
-                fine.Clear(); int at = Array.FindIndex(sizes, x => Mathf.Abs(v / x - 1) < 0.001f); for (int i = 0; i < sizes.Length; i++) picks[i].EnableInClassList("pp-pick--now", i == at); Text(fine, at >= 0 ? T("size_exact") : T("nearest", N(sizes.OrderBy(x => Mathf.Abs(Mathf.Log(x / v))).First())), "pp-small"); if (height > 0) Text(fine, T("size_scaled", N(v * Math.Pow(height / 1.7, 3))), "pp-small");
+                fine.Clear(); int at = Array.FindIndex(sizes, x => Mathf.Abs(v / x - 1) < 0.001f); for (int i = 0; i < sizes.Length; i++) picks[i].EnableInClassList("pp-pick--now", i == at); if (at < 0 || Presets.Basis(v) == "") Text(fine, at >= 0 ? T("size_exact") : T("nearest", N(sizes.OrderBy(x => Mathf.Abs(Mathf.Log(x / v))).First())), "pp-small"); if (Presets.Basis(v) != "") Text(fine, T("basis_" + Presets.Basis(v)), "pp-small"); if (height > 0) Text(fine, T("size_scaled", N(v * Math.Pow(height / 1.7, 3))), "pp-small");
             };
-            foreach (float x in sizes) { float v = x; var b = Press(tested, N(v), () => { f.SetValueWithoutNotify(Mathf.RoundToInt(v)); Set("size_ml", v); if (Ghost.Visible) Ghost.SizeMl = v; show(); }); b.name = "pick_" + N(v); b.AddToClassList("pp-pick"); picks.Add(b); }
-            f.RegisterValueChangedCallback(e => { Set("size_ml", (float)e.newValue); if (Ghost.Visible) Ghost.SizeMl = e.newValue; show(); }); show(); Wrong("size_wrong");
+            foreach (float x in sizes) { float v = x; string basis = Presets.Basis(v); var b = Press(tested, N(v), () => { f.SetValueWithoutNotify(Mathf.RoundToInt(v)); Set("size_ml", v); ownSize = true; if (Ghost.Visible) Ghost.SizeMl = v; show(); }, basis == "" ? null : T("basis_" + basis)); b.name = "pick_" + N(v); b.AddToClassList("pp-pick"); picks.Add(b); }
+            f.RegisterValueChangedCallback(e => { Set("size_ml", (float)e.newValue); ownSize = true; if (Ghost.Visible) Ghost.SizeMl = e.newValue; show(); }); show(); Wrong("size_wrong");
         }
         /// <summary>The body height decides how the measured size is read, so it is shown where the size is set, with its source.</summary>
         void Height()
@@ -180,7 +180,7 @@ namespace NexRush.PlotPhysics
         }
         void Measure()
         {
-            measured = Ask("measure"); var m = measured.body["measured"] as JsonObject; if (m != null) Set("size_ml", Ten(m["likely_ml"])); if (Outline() == null) Ghost.Look(90); Draw();       // also without a number: then the eye is all there is
+            measured = Ask("measure"); var m = measured.body["measured"] as JsonObject; if (m != null) { Set("size_ml", Ten(m["likely_ml"])); ownSize = true; } if (Outline() == null) Ghost.Look(90); Draw();       // also without a number: then the eye is all there is
         }
         Problem Outline() { return Here() ? ApiMeasure.ShowGhost(avatar, RequestText(), Number("size_ml"), v => { if (size == null) return; int n = Mathf.RoundToInt(v); size.highValue = Mathf.Max(size.highValue, n); size.lowValue = Mathf.Min(size.lowValue, n); size.value = n; Repaint(); }) : new Problem("avatar_not_found"); }
         /// <summary>The size as lines over the avatar in the Scene view. The arrow there and the slider here move together.</summary>
@@ -203,7 +203,7 @@ namespace NexRush.PlotPhysics
             var s = new Slider(T("softness"), Mathf.Min(1, Number("softness")), Mathf.Max(2, Number("softness"))) { value = Number("softness"), showInputField = true, name = "softness" }; s.RegisterValueChangedCallback(e => Set("softness", Mathf.Round(e.newValue * 100) / 100)); page.Add(s); Text(page, T("softness_tip"), "pp-small");
             var second = new VisualElement(); Switch(page, "in_game_dial", "dial", "dial_tip", v => second.style.display = v ? DisplayStyle.Flex : DisplayStyle.None); second.style.marginLeft = 16; second.style.display = On("in_game_dial") ? DisplayStyle.Flex : DisplayStyle.None; page.Add(second); Switch(second, "softness_dial", "dial2", "dial2_tip"); Switch(page, "touch", "touch", "touch_tip");
             var other = new Foldout { text = T("more"), value = more || Worn().Count > 0 || !On("arm_levers") || Number("side_scale") != 1 || Number("forward_scale") != 1, name = "more" }; other.RegisterValueChangedCallback(e => { if (e.target == other) more = e.newValue; }); page.Add(other); ClothesList(other); Text(other, T("fine"), "pp-group"); Percent(other, "side_scale", "side", "scale_tip", Mathf.Max(200, Number("side_scale") * 100)); Percent(other, "forward_scale", "forward", "scale_tip", Mathf.Max(200, Number("forward_scale") * 100)); Switch(other, "arm_levers", "arms", oldSdk ? "arms_old" : "arms_tip"); if (oldSdk) other.Q<Toggle>("arm_levers").SetEnabled(false);
-            Press(page, T("paste"), () => { var p = Paste(EditorGUIUtility.systemCopyBuffer); Draw(); var top = page.ElementAt(1); if (p != null) Tell(top, new[] { p }); else top.Add(new HelpBox(T("pasted", N(Number("size_ml")), N(Number("strength") * 100), N(Number("softness"), "0.##")), HelpBoxMessageType.Info)); body.scrollOffset = Vector2.zero; }, T("paste_tip"), "paste"); Text(page, T("paste_tip"), "pp-small"); Wrong("feel_wrong");
+            Press(page, T("paste"), () => { var p = Paste(SetupReport.Copied()); Draw(); var top = page.ElementAt(1); if (p != null) Tell(top, new[] { p }); else Pasted(top); body.scrollOffset = Vector2.zero; }, T("paste_tip"), "paste"); Text(page, T("paste_tip"), "pp-small"); Wrong("feel_wrong");
         }
         /// <summary>One row per garment: its path and its support. A new row has no garment yet and is not sent.</summary>
         List<string[]> Worn() { if (worn == null) worn = ((System.Collections.IEnumerable)Group("clothes")["clothes"]).Cast<JsonObject>().Select(o => new[] { (string)o["item"], (string)o["support"] }).ToList(); return worn; }
@@ -234,35 +234,48 @@ namespace NexRush.PlotPhysics
             }, T("clothes_look_tip"), "clothes_look"); p.Add(note); Text(p, T("clothes_look_tip") + " " + T("clothes_item_tip"), "pp-small");
         }
 
-        /// <summary>Reads a recipe with the same reader as the JSON commands. Null when it went well.</summary>
+        /// <summary>Says what a recipe changed. A size that was measured or set by hand stays, with a button that takes the one from the recipe.</summary>
+        void Pasted(VisualElement p)
+        {
+            p.Clear(); float keep = offered; p.Add(new HelpBox((pasted.Count == 0 ? T("pasted_same") : T("pasted") + "\n" + string.Join("\n", pasted)) + (keep > 0 ? "\n" + T("pasted_size", N(Number("size_ml")), N(keep)) : ""), HelpBoxMessageType.Info) { name = "pasted" });
+            if (keep > 0) Press(p, T("pasted_take", N(keep)), () => { pasted.Add(Changed("size_ml", Number("size_ml"), keep)); Set("size_ml", keep); ownSize = false; offered = 0; Pasted(p); }, null, "pasted_take");
+        }
+        string Changed(string key, object from, object to)
+        {
+            string label = key == "size_ml" ? "size" : key == "side_scale" ? "side" : key == "forward_scale" ? "forward" : key; Func<object, string> say = v => v is string ? T("support_" + v) : key == "size_ml" ? N(Convert.ToDouble(v)) : key == "softness" || key == "damping" ? N(Convert.ToDouble(v), "0.##") : N(Convert.ToDouble(v) * 100); return T("pasted_line", T(label), say(from), say(to));
+        }
+
+        /// <summary>Reads a recipe with the same reader as the JSON commands. What it does not name stays. Null when it went well; pasted then lists what changed, and offered is a size that waits for a yes.</summary>
         internal Problem Paste(string text)
         {
-            try { JsonObject o; try { o = Json.Read((text ?? "").Trim()) as JsonObject; } catch (FormatException) { o = null; } if (o == null || !o.Has("recipe")) return new Problem("recipe_missing"); var r = Request.Read(new JsonObject { { "schema", Api.Schema }, { "recipe", o } }.ToString()); foreach (var s in Setting.All.Where(x => x.group == "recipe")) Set(s.key, r.values[s.key]); return null; }
+            try { JsonObject o; try { o = Json.Read((text ?? "").Trim()) as JsonObject; } catch (FormatException) { o = null; } if (o == null || !o.Has("recipe")) return new Problem("recipe_missing"); var r = Request.Read(new JsonObject { { "schema", Api.Schema }, { "recipe", o } }.ToString()); pasted.Clear(); offered = 0; foreach (var s in Setting.All.Where(x => x.group == "recipe" && o.Has(x.key))) { object was = Group(s.key)[s.key], now = r.values[s.key]; if (now is string ? Equals(was, now) : Math.Abs(Convert.ToDouble(was) - Convert.ToDouble(now)) < 0.005 * Math.Max(1, Math.Abs(Convert.ToDouble(now)))) { if (s.key != "size_ml") Set(s.key, now); continue; } if (s.key == "size_ml" && ownSize) { offered = Convert.ToSingle(now); continue; } pasted.Add(Changed(s.key, was, now)); Set(s.key, now); } return null; }
             catch (Problem p) { return p; }
         }
 
         // ---- step 4 ----
         void ReadyStep() { ReadyStep(null, null); }
-        void ReadyStep(string message, IEnumerable<Problem> trouble)
+        void ReadyStep(string message, IEnumerable<Problem> trouble, string hidden = null)
         {
             if (!Here()) return; page.Clear(); var a = Ask("plan"); var c = avatar.GetComponent<PlotPhysics>(); var up = a.body["on_upload"] as JsonObject; bool same = a.Ok && ((JsonObject[])a.body["changes"]).Length == 0;
             if (a.Ok) foreach (string line in RankLines((JsonObject)a.body["cost"])) Text(page, line, "pp-lead").name = "rank";
-            if (message == null && same) message = T("done"); if (message != null) page.Add(new HelpBox(message, HelpBoxMessageType.Info) { name = "message" }); if (trouble != null) Tell(page, trouble); Tell(page, a.problems);
+            if (message == null && same) message = T("done"); if (message != null) page.Add(new HelpBox(message, HelpBoxMessageType.Info) { name = "message" }); if (hidden != null) page.Add(new HelpBox(T(hidden), HelpBoxMessageType.Warning) { name = hidden }); if (trouble != null) Tell(page, trouble); Tell(page, a.problems.Where(p => p.code != "mobile_limits_before" && p.code != "mobile_limits_accepted"));
+            // above a limit only because of us: the button works after a clear yes, and the yes can be taken back
+            if (a.problems.Any(p => p.code == "mobile_limits" || p.code == "mobile_limits_accepted")) { var yes = new Toggle { text = T("mobile_yes"), value = On("mobile_loss_accepted"), name = "mobile_yes" }; yes.RegisterValueChangedCallback(e => { Set("mobile_loss_accepted", e.newValue); ReadyStep(); }); page.Add(yes); }
             if (a.Ok)
             {
                 Text(page, T("uses"), "pp-group"); Text(page, T("uses_text", N(Number("size_ml")), N(Number("strength") * 100), N(Number("softness"), "0.##"))); Text(page, T("support") + ": " + T("support_" + Word("support"))); foreach (var x in Worn().Where(x => x[0] != "")) Text(page, T("ready_worn", Last(x[0]), T("support_" + x[1])));
-                if (!same) Text(page, T("in_scene_text"));
+                if (up["moves_to_more_page"] != null) Text(page, T("more_page", up["moves_to_more_page"], up["adds_menu_entry"])).name = "more_page"; if (!same) Text(page, T("in_scene_text"));
             }
             if (!same) { var b = Press(page, T(c ? "update" : "apply"), () => { var r = Ask("apply"); if (r.Ok) ReadyStep(T("done"), null); else ReadyStep(); }, null, "apply"); b.AddToClassList("pp-main"); b.SetEnabled(a.Ok); if (!c) Text(page, T("ready_after"), "pp-text"); }
             if (avatar.GetComponentInChildren<PlotPhysics>(true))
             {
-                var row = Add(page, "pp-row"); if (c) Press(row, T("preview"), () => EditorApplication.EnterPlaymode(), T("preview_tip"), "preview"); if (c) Press(row, T("test"), () => { var r = Ask("verify", false); ReadyStep(r.Ok ? T("test_ok") : null, r.problems.Where(p => p.Stops)); }, T("test_tip"), "test"); Press(row, T("remove"), () => { var r = Ask("remove", false); ReadyStep(r.Ok ? T("removed") : null, r.problems.Where(p => p.code != "not_saved" && !ForLater(p))); }, T("remove_tip"), "remove");
+                var row = Add(page, "pp-row"); if (c) Press(row, T("preview"), () => { string why = Hidden(); if (why != null) { ReadyStep(null, null, why); return; } Aim(); showChest = true; EditorApplication.EnterPlaymode(); }, T("preview_tip"), "preview"); if (c) Press(row, T("test"), () => { var r = Ask("verify", false); ReadyStep(r.Ok ? T("test_ok") + (r.problems.Any(p => p.code == "later_tools_not_checked") ? " " + T("test_later") : "") : null, r.problems.Where(p => p.Stops)); }, T("test_tip"), "test"); Press(row, T("remove"), () => { var r = Ask("remove", false); ReadyStep(r.Ok ? T("removed") : null, r.problems.Where(p => p.code != "not_saved" && !ForLater(p))); }, T("remove_tip"), "remove");
                 Text(page, T("preview") + ": " + T("preview_tip") + "\n" + T("test") + ": " + T("test_tip") + "\n" + T("remove") + ": " + T("remove_tip"), "pp-small");
             }
             if (a.Ok)
             {
                 var f = new Foldout { text = T("details"), value = false, name = "details" }; page.Add(f); Text(f, T("on_upload"), "pp-group"); Text(f, T("adds", up["adds_constraints"], up["adds_physbones"])); if ((int)up["removes_physbones"] > 0) Text(f, T("removes", up["removes_physbones"])); if (up["adds_menu_entry"] != null) Text(f, T("adds_dial", up["adds_menu_entry"])); if ((int)up["adds_contacts"] > 0) Text(f, T("adds_contacts", up["adds_contacts"])); Text(f, T("constraint_tip") + " " + T("physbone_tip"), "pp-small");
-                Text(f, T("cost"), "pp-group"); var k = (JsonObject)a.body["cost"]; Line(f, "", T("before"), T("after")); Line(f, T("c_constraints"), k["constraints_before"], k["constraints_after"]); Line(f, T("c_physbones"), k["physbones_before"], k["physbones_after"]); if (!Equals(k["contacts_after"], 0)) Line(f, T("c_contacts"), k["contacts_before"], k["contacts_after"]); Line(f, T("c_bits", k["synced_bits_max"]), k["synced_bits_before"], k["synced_bits_after"]); Line(f, T("c_pc"), Rank(k["rank_pc_before"]), Rank(k["rank_pc_after"])); Line(f, T("c_android"), Rank(k["rank_android_before"]), Rank(k["rank_android_after"])); Text(f, T("rank_tip"), "pp-small");
+                Text(f, T("cost"), "pp-group"); var k = (JsonObject)a.body["cost"]; Line(f, "", T("before"), T("after")); Line(f, T("c_constraints"), k["constraints_before"], k["constraints_after"]); Line(f, T("c_physbones"), k["physbones_before"], k["physbones_after"]); if (!Equals(k["contacts_after"], 0)) Line(f, T("c_contacts"), k["contacts_before"], k["contacts_after"]); Line(f, T("c_bits", k["synced_bits_max"]), k["synced_bits_before"], k["synced_bits_after"]); Line(f, T("c_pc"), Rank(k["rank_pc_before"]), Rank(k["rank_pc_after"])); Line(f, T("c_android"), Rank(k["rank_android_before"]), Rank(k["rank_android_after"])); Text(f, T("rank_tip"), "pp-small"); foreach (var x in a.problems.Where(p => p.code == "mobile_limits_before" || p.code == "mobile_limits_accepted")) Text(f, x.Sentence(japanese), "pp-small").name = x.code;
             }
             Wrong("ready_wrong");
         }
@@ -281,11 +294,29 @@ namespace NexRush.PlotPhysics
         // ---- preview: only in Play mode, where Unity works on a copy of the scene ----
         void Play()
         {
+            string hidden = Hidden(); if (hidden != null) { page.Add(new HelpBox(T(hidden), HelpBoxMessageType.Warning) { name = hidden }); Press(page, T("stop"), EditorApplication.ExitPlaymode, null, "stop").AddToClassList("pp-main"); return; }
             Text(page, T("play_title"), "pp-group"); bool rig = avatar.GetComponentsInChildren<Transform>(true).Any(t => t.name == RigBuilder.Hidden); if (!rig) page.Add(new HelpBox(T("play_no_rig"), HelpBoxMessageType.Warning)); else Text(page, T("play_text"));
-            homeAt = avatar.transform.position; homeTurn = avatar.transform.rotation; var row = Add(page, "pp-row"); foreach (string m in new[] { "hop", "sway", "turn", "still" }) { string n = m; Press(row, T(m), () => move = n, null, m); } Press(page, T("stop"), EditorApplication.ExitPlaymode, null, "stop").AddToClassList("pp-main");
+            homeAt = avatar.transform.position; homeTurn = avatar.transform.rotation; var row = Add(page, "pp-row"); foreach (string m in new[] { "hop", "sway", "turn", "still" }) { string n = m; Press(row, T(m), () => move = n, null, m); } Press(row, T("play_look"), () => { Aim(); LookAtChest(); }, null, "play_look"); Press(page, T("stop"), EditorApplication.ExitPlaymode, null, "stop").AddToClassList("pp-main");
         }
+        /// <summary>Why nobody would see the avatar in the preview, as the key of a sentence. Null when it can be seen.</summary>
+        string Hidden()
+        {
+            if (!avatar.activeInHierarchy) return "hidden_off"; var seen = avatar.GetComponentsInChildren<Renderer>().Where(r => r.enabled).ToArray(); if (seen.Length == 0) return "hidden_empty";
+            return seen.All(r => SceneVisibilityManager.instance.IsHidden(r.gameObject)) ? "hidden_eye" : null;
+        }
+        /// <summary>Where the chest is and from where it is seen best: a little from the side. Worked out before Play mode starts, because the component is gone there.</summary>
+        void Aim()
+        {
+            var t = avatar.transform; float tall = height > 0 ? height : 1.7f; aim = t.position + t.up * 0.72f * tall; var c = avatar.GetComponent<PlotPhysics>(); var rig = c ? null : avatar.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == RigBuilder.Hidden);
+            if (c) try { var k = Skeleton.Read(c); aim = (k.Tip(0) + k.Tip(1)) / 2; tall = k.height; } catch (BuildError) { } else if (rig) aim = rig.parent.position + t.forward * 0.06f * tall;
+            aimTurn = t.rotation * Quaternion.Euler(4, 180 + 35, 0); aimSize = 0.17f * tall;
+        }
+        /// <summary>Brings the Scene view to the front and turns it to the chest. The Game view shows what the scene's camera sees, and that is often the back of the avatar, far away.</summary>
+        void LookAtChest() { var v = SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView : GetWindow<SceneView>(); v.ShowTab(); v.LookAt(aim, aimTurn, aimSize, false, true); v.Repaint(); Focus(); }
+
         void Move()
         {
+            if (wait > 0 && EditorApplication.isPlaying && --wait == 0) LookAtChest();                              // Unity brings the Game view to the front first
             if (move == "" || !EditorApplication.isPlaying || !avatar) return; float t = Time.time, w = 2 * Mathf.PI, height = this.height > 0 ? this.height : 1.7f; var at = Vector3.zero; float turn = 0;
             if (move == "hop") at.y = 0.03f * height * (1 - Mathf.Cos(w * 1.8f * t)); else if (move == "sway") at.x = 0.08f * height * Mathf.Sin(w * 0.9f * t); else if (move == "turn") turn = 40 * Mathf.Sin(w * 0.7f * t);
             avatar.transform.SetPositionAndRotation(homeAt + homeTurn * at, homeTurn * Quaternion.Euler(0, turn, 0)); if (move == "still") move = "";

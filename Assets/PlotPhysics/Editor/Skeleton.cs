@@ -47,7 +47,7 @@ namespace NexRush.PlotPhysics
         public string NoArmsCode { get { return RigBuilder.CanSmooth ? "arm_levers_need_humanoid" : "arm_levers_need_newer_sdk"; } }
         public string NoArms { get { return Problems.All[NoArmsCode].text[0] + " Everything else works."; } }
 
-        static readonly Regex Breast = new Regex("breast|boob|bust(?!er)|oppai|opai|bosom|mune(?![a-z])|胸|乳|おっぱい|むね", RegexOptions.IgnoreCase);
+        static readonly Regex Breast = new Regex("breast|boob|bust(?!er)|oppai|opai|bosom|mune(?![a-z])|(?:left|right|(?<![a-z]))tit(?:s|ty|ties)?(?:(?![a-z])|(?=left|right|[lr](?![a-z])))|胸|乳|おっぱい|むね", RegexOptions.IgnoreCase);
         static readonly Regex NotBreast = new Regex("robust|combust|breastplate|collider|contact|target|constraint|armou?r|twist|end$", RegexOptions.IgnoreCase);
         static readonly Regex Secondary = new Regex("upper|top|sub|side|under|lower|helper|上|下", RegexOptions.IgnoreCase);
         static readonly Regex LeftName = new Regex("(^|[^a-z])(l|left)([^a-z]|$)|左", RegexOptions.IgnoreCase), RightName = new Regex("(^|[^a-z])(r|right)([^a-z]|$)|右", RegexOptions.IgnoreCase);
@@ -64,7 +64,7 @@ namespace NexRush.PlotPhysics
             k.heightGuessed = s.bodyHeight <= 0; k.height = k.heightGuessed ? d.ViewPosition.y / 0.93f : s.bodyHeight;   // eyes sit at about 93% of the body height; the view position is in world metres
             if (k.height < 0.05f) throw new BuildError("The body height cannot be worked out. Set the view position in the VRC Avatar Descriptor, or type the height under Fine tuning.", "height_unknown");
             // 2. The bone of each side. Needs height. Fills main, and outputs with the main bone first.
-            var human = Human(k.root);
+            var human = Human(k.root); k.Around(human);
             k.FindBones(s, human);
             for (int i = 0; i < 2; i++) { var own = k.outputs[i].FirstOrDefault(o => o.bone == k.main[i]); if (own != null) k.outputs[i].Remove(own); k.outputs[i].Insert(0, own ?? new Output { bone = k.main[i] }); }
             foreach (var b in k.Driven()) if (!b.IsChildOf(k.root)) throw new BuildError("\"" + b.name + "\" is not part of this avatar. Pick a breast bone from inside \"" + k.root.name + "\".", "bone_outside_avatar", b.name);
@@ -80,7 +80,7 @@ namespace NexRush.PlotPhysics
             }
             k.armL = get(HumanBodyBones.LeftUpperArm); k.armR = get(HumanBodyBones.RightUpperArm); k.elbowL = get(HumanBodyBones.LeftLowerArm); k.elbowR = get(HumanBodyBones.RightLowerArm); k.turned = k.Turned();
             // 4. The skin of the body. Needs main. Fills skin and its weights, which Chain, Tip, Share and FindPhysBones use.
-            k.FindSkin();
+            k.FindSkin(); var off = k.Driven().Where(k.OffChest).Select(b => b.name).ToArray(); if (off.Length > 0) throw new BuildError("\"" + string.Join("\", \"", off) + "\" is not on the chest. Pick the breast bones: below the neck, in front of the chest bone. If the avatar has none, this tool cannot move its chest.", "bone_not_on_chest", off);
             // 5. The avatar's PhysBones. Needs chest and skin, and only the bones that were found so far: Share may add one below them. Fills remove, exclude, keep, stay and layout.
             k.FindPhysBones();
             // 6. How much each bone gets. Needs skin. May add a main bone below each bone from step 2, so everything that asks for ALL moved bones comes after this.
@@ -107,6 +107,29 @@ namespace NexRush.PlotPhysics
             return r;
         }
 
+        // ---- what is not the chest ----
+        Transform neck, spine, hips; Vector3 front; readonly List<Transform> away = new List<Transform>(), shoulders = new List<Transform>();
+        static readonly Regex NeckName = new Regex("(^|[^a-z])(neck|head)([^a-z]|$)|首|頭", RegexOptions.IgnoreCase);
+        /// <summary>Notes the parts of the body that never carry a breast bone. Without a Humanoid rig only a bone named neck or head is known, and no heights are compared.</summary>
+        void Around(Dictionary<HumanBodyBones, Transform> human)
+        {
+            Func<HumanBodyBones, Transform> of = b => { Transform t; return human.TryGetValue(b, out t) ? t : null; }; hips = of(HumanBodyBones.Hips); spine = of(HumanBodyBones.Spine); neck = of(HumanBodyBones.Neck) ? of(HumanBodyBones.Neck) : of(HumanBodyBones.Head);
+            foreach (var b in new[] { neck, of(HumanBodyBones.Head), of(HumanBodyBones.LeftUpperArm), of(HumanBodyBones.RightUpperArm) }) if (b) away.Add(b); foreach (var b in new[] { of(HumanBodyBones.LeftShoulder), of(HumanBodyBones.RightShoulder) }) if (b) shoulders.Add(b);
+            Transform l = of(HumanBodyBones.LeftUpperArm), r = of(HumanBodyBones.RightUpperArm); front = l && r && neck && spine ? Vector3.Cross(r.position - l.position, neck.position - spine.position).normalized : root.rotation * Vector3.forward;
+            if (human.Count == 0) away.AddRange(root.GetComponentsInChildren<Transform>(true).Where(t => t != root && NeckName.IsMatch(t.name) && !Breast.IsMatch(t.name)));
+        }
+        /// <summary>On the head, the neck or an arm: ears, hair, horns, collars, hands.</summary>
+        bool Elsewhere(Transform t) { return away.Any(t.IsChildOf); }
+        /// <summary>Metres above a bone, measured along the spine, so it also holds for an avatar that is bent or lying.</summary>
+        float Above(Vector3 point, Transform joint) { return Vector3.Dot(point - joint.position, (neck.position - spine.position).normalized); }
+        bool OverNeck(Vector3 point) { return neck && spine && Above(point, neck) >= 0; }
+        /// <summary>Certainly not a breast bone. Then nothing is built, because the wrong part of the avatar would swing. Needs chest and skin.</summary>
+        bool OffChest(Transform b)
+        {
+            if (Elsewhere(b) || neck && spine && hips && Above(b.position, hips) <= 0) return true; int i = Array.IndexOf(main, b); if (i < 0) return false;
+            var tip = Tip(i); return OverNeck(b.position) && OverNeck(tip) || Vector3.Dot(tip - chest.position, front) <= 0;      // wings and backpacks sit behind the chest bone
+        }
+
         void FindBones(PlotPhysics s, Dictionary<HumanBodyBones, Transform> human)
         {
             main[0] = s.leftBone; main[1] = s.rightBone;
@@ -117,7 +140,7 @@ namespace NexRush.PlotPhysics
                 found = "chosen by you"; return;
             }
             Transform top = null; foreach (var h in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest }) if (!top) human.TryGetValue(h, out top);
-            var taken = new HashSet<Transform>(human.Values); var scope = (top ? top : root).GetComponentsInChildren<Transform>(true).Where(t => t != root && !taken.Contains(t) && !InClone(t)).ToArray();
+            var taken = new HashSet<Transform>(human.Values); var scope = (top ? top : root).GetComponentsInChildren<Transform>(true).Where(t => t != root && !taken.Contains(t) && !InClone(t) && !Elsewhere(t)).ToArray();
             var named = scope.Where(t => Breast.IsMatch(t.name) && !NotBreast.IsMatch(t.name)).ToArray();
             for (int side = 0; side < 2; side++)
             {
@@ -134,9 +157,9 @@ namespace NexRush.PlotPhysics
             {
                 found = "found by name"; if (outputs[0].Count != outputs[1].Count) throw new BuildError("The left and right breast have a different number of bones. Drag the main bones into \"Left bone\" and \"Right bone\".", "bones_uneven"); return;
             }
-            // no usable names: offer one mirrored pair on the front of the chest, but let the user decide
+            // no usable names: offer one mirrored pair on the front of the chest, below the neck, but let the user decide
             var pairs = new List<Transform[]>(); float h2 = height > 0 ? height : 1.7f;
-            var free = scope.Where(t => t.parent && taken.Contains(t.parent) && Mathf.Abs(Local(t).x) > 0.02f * h2 && Forward(EndOf(t)) > Local(t.parent).z + 0.03f * h2).ToArray();
+            var free = scope.Where(t => t.parent && taken.Contains(t.parent) && !shoulders.Any(t.IsChildOf) && !OverNeck(t.position) && !OverNeck(EndOf(t)) && Mathf.Abs(Local(t).x) > 0.02f * h2 && Forward(EndOf(t)) > Local(t.parent).z + 0.03f * h2).ToArray();
             foreach (var a in free) foreach (var b in free) if (Local(a).x < 0 && Local(b).x > 0 && a.parent == b.parent && (Vector3.Scale(Local(a), new Vector3(-1, 1, 1)) - Local(b)).magnitude < 0.01f * h2) pairs.Add(new[] { a, b });
             string missing = !main[0] && !main[1] ? "No breast bones were found" : "Only the " + (main[0] ? "left" : "right") + " breast bone was found";
             var pair = pairs.Count == 1 && !main[0] && !main[1] ? pairs[0] : null; main[0] = main[1] = null;
@@ -276,7 +299,19 @@ namespace NexRush.PlotPhysics
                 if (on.Contains(true) && r.sharedMesh.boneWeights.Count(w => Of(w, on) > 0.3f) > 20) yield return r;
             }
         }
-        static float Of(BoneWeight w, bool[] on) { float s = 0; if (w.boneIndex0 < on.Length && on[w.boneIndex0]) s += w.weight0; if (w.boneIndex1 < on.Length && on[w.boneIndex1]) s += w.weight1; if (w.boneIndex2 < on.Length && on[w.boneIndex2]) s += w.weight2; if (w.boneIndex3 < on.Length && on[w.boneIndex3]) s += w.weight3; return s; }
+        /// <summary>The mesh of the body, or null if none can be read.</summary>
+        public SkinnedMeshRenderer Skin { get { return skin; } }
+        /// <summary>Whether any mesh hangs on this bone or on one below it. A mesh that cannot be read counts if it knows the bone.</summary>
+        bool Followed(Transform t) { return t.GetComponentsInChildren<MeshRenderer>(true).Length > 0 || root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.sharedMesh && On(r, t) >= 1); }
+        static float On(SkinnedMeshRenderer r, Transform t) { var on = r.bones.Select(b => b && b.IsChildOf(t)).ToArray(); return !on.Contains(true) ? 0 : !r.sharedMesh.isReadable ? 1 : r.sharedMesh.boneWeights.Sum(w => Of(w, on)); }
+        bool Shown(Component c) { for (var t = c.transform; t && t != root; t = t.parent) if (!t.gameObject.activeSelf) return false; return true; }
+        /// <summary>Stops when nothing that can be seen follows the left or the right bone. Moving it would change nothing, and everything else would still say ok.</summary>
+        public void NeedSkin()
+        {
+            var seen = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.enabled && r.sharedMesh && Shown(r)).ToArray(); var idle = main.Where(m => seen.All(r => On(r, m) < 1)).Select(m => m.name).ToArray();
+            if (idle.Length > 0) throw new BuildError("No visible mesh of this avatar follows \"" + string.Join("\" and \"", idle) + "\", so moving it would change nothing.", "bones_without_skin", idle);
+        }
+        internal static float Of(BoneWeight w, bool[] on) { float s = 0; if (w.boneIndex0 < on.Length && on[w.boneIndex0]) s += w.weight0; if (w.boneIndex1 < on.Length && on[w.boneIndex1]) s += w.weight1; if (w.boneIndex2 < on.Length && on[w.boneIndex2]) s += w.weight2; if (w.boneIndex3 < on.Length && on[w.boneIndex3]) s += w.weight3; return s; }
         Vector3 Local(Vector3 world) { return Quaternion.Inverse(root.rotation) * (world - root.position); }
 
         /// <summary>Null when nothing else places the breast bones.</summary>
@@ -306,7 +341,7 @@ namespace NexRush.PlotPhysics
                 if (breast.Contains(start) || copyInOutfit || betweenChestAndBreast) { remove.Add(p); if (!copyInOutfit) for (int i = 0; i < 2; i++) if (outputs[i].Any(o => start.IsChildOf(o.bone) || o.bone.IsChildOf(start))) count[i]++; }
                 else if (aboveMoved) exclude.Add(p);                                                       // it starts at the chest or higher and also moves other things
                 else if (belowMoved) keep.Add(p);                                                          // ribbon, cloth, jewellery
-                else if (Breast.IsMatch(start.name) && !NotBreast.IsMatch(start.name)) stay.Add(p);        // looks like the breast of an outfit
+                else if (Breast.IsMatch(start.name) && !NotBreast.IsMatch(start.name) && Followed(start)) stay.Add(p);   // looks like the breast of an outfit. Without a mesh it is a sensor or the like
             }
             bool upper = Upper(0) || outputs[0].Count > 1;
             string pb = count[0] != count[1] ? count[0] + " PhysBones left and " + count[1] + " right" : count[0] == 0 ? "no PhysBones" : count[0] == 1 ? (main[0] != null && remove.Any(p => main[0].IsChildOf(RootOf(p)) && main[1].IsChildOf(RootOf(p))) ? "one PhysBone for both sides" : "one PhysBone per side") : count[0] + " PhysBones per side";
