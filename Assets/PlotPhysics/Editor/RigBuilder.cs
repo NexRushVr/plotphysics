@@ -176,7 +176,7 @@ namespace NexRush.PlotPhysics
         void Settle()
         {
             foreach (var p in k.exclude) foreach (var b in k.Driven()) p.ignoreTransforms.Add(b);
-            old = k.main.Select(b => k.remove.FirstOrDefault(p => { var r = Skeleton.RootOf(p); return r.IsChildOf(b) || b.IsChildOf(r); })).Select(p => p ? Settings(p) : null).ToArray();
+            old = new[] { k.Leading(0), k.Leading(1) }.Select(b => k.remove.FirstOrDefault(p => { var r = Skeleton.RootOf(p); return r.IsChildOf(b) || b.IsChildOf(r); })).Select(p => p ? Settings(p) : null).ToArray();
             foreach (var p in k.remove) UnityEngine.Object.DestroyImmediate(p);
         }
         class TouchSettings { public List<Part> reach; public List<VRCPhysBoneColliderBase> colliders; public string parameter; public VRCPhysBoneBase.AdvancedBool collide, grab, pose; public VRCPhysBoneBase.PermissionFilter fCollide, fGrab, fPose; public VRCPhysBoneBase.MultiChildType children; public List<Transform> ignore; public Transform root; }

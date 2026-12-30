@@ -12,7 +12,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The same without spaces, for hidden objects, the menu parameters and the temporary folder.</summary>
         public const string Id = "PlotPhysics";
         /// <summary>The full version, as in the name of the release. package.json leaves out the part about a test version.</summary>
-        public const string Version = "0.2.0-beta.2";
+        public const string Version = "0.2.0-beta.3";
         /// <summary>Size a new component starts with, in mL.</summary>
         public const float DefaultSize = 534.21f;
     }

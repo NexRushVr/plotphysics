@@ -40,6 +40,7 @@ namespace NexRush.PlotPhysics
             { "layout_chain", new[] { "A short chain of bones per side.", "左右に、つながったボーンがあります。" } },
             { "layout_main_and_upper", new[] { "A main bone and an upper bone per side.", "左右に、メインと上側のボーンがあります。" } },
             { "layout_two_physbones", new[] { "A main bone and an upper bone per side, and both swing on their own.", "左右に、メインと上側のボーンがあり、別々に揺れます。" } },
+            { "layout_side_by_side", new[] { "Two bones in the same place per side. They move together.", "左右それぞれ、同じ位置に 2 本あります。いっしょに動きます。" } },
             { "layout_other", new[] { "An unusual setup. It should work, and you can watch it in step 4.", "めずらしい構成ですが、動くはずです。ステップ 4 で確認できます。" } },
             { "left_bone", new[] { "Left bone", "左のボーン" } }, { "right_bone", new[] { "Right bone", "右のボーン" } },
             { "bone_tip", new[] { "Left and right as the avatar sees it. Drag another bone here if this one is wrong.", "アバターから見た左右です。違う場合は、正しいボーンをここにドラッグしてください。" } },

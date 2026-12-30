@@ -59,6 +59,10 @@ A loose, thin top gives no real support: under 1% less bounce when running. A ti
 
 **Clothes you switch in the game:** in step 3, under **More options**, press **Look for clothes on the chest** and check the support of each garment. While one is worn, the chest moves with that support. The firmest one wins. This costs no synced bits, but one contact per garment and one for each support they add. It works with every menu tool that switches the garment's object on and off. A garment that is hidden in another way, for example by its material, isn't noticed.
 
+### Chest bones
+
+One bone per side works. So do two or three in a row, a main bone with a smaller one above it, and two bones in the same place that share the skin. If PlotPhysics can't tell which bone is the right one, it stops and asks you.
+
 ### Skin weights
 
 Step 1 also checks how far the skin follows the chest bones, and says whether that suits realistic motion. Fine? Then leave your weights as they are. If not, the component **PlotPhysics better weights** can smooth them on the uploaded copy. It can also add chest bones to an avatar that has none. [How it works](GUIDE.md#skin-weights)

@@ -18,6 +18,8 @@ You can go back a step at any time. Nothing is changed before step 4.
 2. Look at **Left bone** and **Right bone**. Left and right are as the avatar sees it.
 3. If the window says that both chest bones were found, press **Next**.
 
+One bone per side works, and so do several: two or three in a row, a main bone with a smaller one above it, or two in the same place that share the skin. The two fields show one bone per side. The others move along as they should.
+
 Open **Details** to see how many of your PhysBones will be replaced on the uploaded copy. The avatar in your scene keeps them.
 
 At **Skin weights** the window also says whether the skin follows the chest bones well. More about that [further down](#skin-weights).

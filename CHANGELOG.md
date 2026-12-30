@@ -2,6 +2,25 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+## 0.2.0-beta.3
+
+A small update for avatars whose chest has **two bones in the same place** on each side. **Did the tool say "Several bones could be the breast"? Or does your avatar have two such bones, and the tip of the chest hardly moved? Then update and upload your avatar again.** Everybody else can skip this one: with one bone per side, or with bones in a row, your chest moves as in 0.2.0-beta.2. This was tested in Unity, not in a headset.
+
+**Fixed: two chest bones side by side**
+- Some creators give each breast two bones that start in the same place and divide the skin between them. PlotPhysics stopped there and asked for the right one, but moving only one of them is never right. With a bone picked by hand, the tip moved too little or far too much. Now both move together, also when you pick one of them.
+- Hands now turn the one that holds the tip.
+- The old PhysBones of both bones are replaced. Before, those of the second bone stayed and pulled against the new motion.
+
+**Fixed: two bones in the same place, one below the other**
+- If the lower one holds the base of the breast instead of the tip, the whole breast now moves as one. Before, the tip could hop up to 11% too low.
+
+**Also corrected**
+- Step 1 said "One bone per side" for avatars whose second chest bone isn't named after the chest. The tool had already moved both; only the sentence was wrong.
+
+**Good to know**
+- "In the same place" means that they start less than 3 cm apart. With two bones further apart and equally plain names, the tool still stops and asks you.
+- Two bones in the same place cost as many constraints as two in a row.
+
 ## 0.2.0-beta.2
 
 This version is about hops, and about the upper half of the dial. **Did you choose no bra or a bikini in step 3? Or do you turn the dial above the middle, use a softness above 1, or use linked clothes? Then update and upload your avatar again.** Your settings stay. This comes from simulation and tests in Unity. In a headset, one person has worn an earlier build with this motion, on one avatar and at one size. The touch fix is the same as in 0.2.0-beta.1.
