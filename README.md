@@ -10,7 +10,7 @@ It adds one component to your avatar and changes nothing else. Don't like it? De
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
-> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. Worn in VRChat with a headset by the author, on one avatar. Your avatar needs breast bones; step 1 tells you if it has them. See the [known limits](#known-limits).
+> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. Worn in VRChat with a headset by the author, on one avatar. Your avatar needs breast bones; check in step 1 that the right ones were found. See the [known limits](#known-limits).
 
 ## Install
 
@@ -20,7 +20,9 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.10.6 or newer. Nothing else.
 2. In the settings of VCC or ALCOM, turn on **Show pre-release packages**. PlotPhysics is a test version for now.
 3. Open your avatar project there and add **PlotPhysics**.
 
-**Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both.
+**Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, the VRChat SDK menu disappears.
+
+**Switching to VCC or ALCOM later?** Delete `Assets/PlotPhysics` first, then add the package.
 
 Try it on a copy of your project first.
 
@@ -107,6 +109,7 @@ The avatars come from one PC and are not a random sample. In 25 of 12,312 single
 
 ## Known limits
 
+- **Check the bones in step 1.** On an avatar without breast bones, this version can suggest a pair on the head, such as the ears. Don't use those. The next test version fixes this.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 985 mL per side. Up to 200 mL, and in sports bras from 534 mL up, the match is weakest. NatuPy calls its own sports bra results not reliable yet.
 - Single hops come out too small, most of all in a loose top: there the chest moves a bit more than half as far as in the simulation (54 to 61% in our test). In swaying dances it is about 80%. Want more? Turn the dial up.
