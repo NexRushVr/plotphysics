@@ -28,7 +28,7 @@ If something is wrong:
 
 | You see | Do this |
 | --- | --- |
-| No bones were found | Open the avatar in the Hierarchy and look below Hips, Spine and Chest for names like Breast, Boob or Bust. Drag the left and the right one into the two fields. If the window suggests a pair, press that button. |
+| No bones were found | Open the avatar in the Hierarchy and look below `Hips`, Spine and Chest for names like Breast, Boob or Bust. Drag the left and the right one into the two fields. If the window suggests a pair, press that button. |
 | The wrong bones | Drag the right ones into the two fields. **Go back to automatic** undoes it. |
 | The avatar has no such bones | They can be added on the uploaded copy: see [Skin weights](#skin-weights). |
 | You changed something on the avatar | Press **Look again**. |
@@ -185,7 +185,7 @@ First press **Test the upload** in step 4. It checks your avatar and says what t
 | **5. The support doesn't change with the clothes** | The garment isn't linked, or your menu only makes it invisible. | Link it in step 3 under **More options**. Your menu has to switch the garment's object on and off. |
 | **6. A menu toggle no longer switches off** | The avatar mixes animations with *Write Defaults* on and off. PlotPhysics uses the setting that most of your avatar uses. | Duplicate your avatar with Ctrl+D, hide the original, press **Take it off** for the copy and try it in Play mode. Still stuck? Then the mix was there before. If you use VRCFury, its *Fix Write Defaults* can repair it. Only stuck with PlotPhysics? Please report it. |
 | **7. Too much or too little, or wrong after a body slider** | The size is fixed when you set it up. It doesn't follow a chest slider in your game menu. | Set the slider the way you wear it, press **Measure my avatar** again, then **Update my avatar**. Use the dial for small changes in the game. |
-| **8. A friend sees something else, or it looks different on a clone** | Each person's game works out the motion itself, and we haven't tested yet how well it matches. PlotPhysics together with Echo Easy clones isn't tested yet either. | Ask your friend to show your avatar fully in their safety settings. Still different? Please report what each of you sees. |
+| **8. A friend sees something else, or it looks different on a clone** | Each viewer’s device calculates motion independently. We haven’t verified how closely a friend’s view or an Echo Easy clone matches your movement in VRChat. | Ask your friend to show your avatar fully in their safety settings. Still different? Please report what each of you sees. |
 
 **Not in the list?** Press **Copy problem report** in any step of the window and paste it [into a report](https://github.com/NexRushVr/plotphysics/issues/new/choose). It holds versions, settings and counts, no names and no paths. If the upload stops, add the file `Logs/PlotPhysics/last-build.txt` from your project folder: it says how far the build came. It names bones and clothes, so read it first. Reports are public and need a free GitHub account.
 

@@ -1,16 +1,20 @@
 # PlotPhysics
 
-**Better chest physics for VRChat avatars, matched to physics research.** PlotPhysics is a free Unity tool that sets up your PhysBones to move like [NatuPy](https://github.com/mino-minomushi/NatuPy) by るー, a model fitted to finite-element simulations. Pick a size and what the character wears, then upload as usual. For adult characters only.
+**Chest and Butt motion for VRChat avatars.** PlotPhysics is a free Unity tool that sets up your PhysBones. The chest follows [NatuPy](https://github.com/mino-minomushi/NatuPy) by るー, a model fitted to finite-element simulations. Butt movement is our best guess based on simulations, with four Feels to choose from. For adult characters only.
 
 **[Try it in your browser](https://nexrushvr.github.io/plotphysics/)** · [日本語](README.ja.md)
 
-It adds one component to your avatar and changes nothing else. Don't like it? Delete the component and upload again: your old PhysBones are back.
+It adds its settings to your avatar and changes nothing else. Don't like it? Delete them and upload again: your old PhysBones are back.
 
 > **AI-assisted:** built with help from AI coding tools.
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
 > **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version, the new skin weights and an earlier build of the present motion in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
+
+### Set up Butt
+
+Turn on **Butt** and choose whether to **Also move the chest**. Use **Measure Butt** to fill **Size** per side, then pick a **Feel**. Calm moves the least. Natural is the default, with moderate movement tuned to be easy to see. Dance swings farther and keeps moving after landing. Anime deliberately amplifies the motion. **Thighs and hip sides too** also moves supported bones in those areas. At the middle of the in-game **Dial**, motion is as set in Unity. [Material and damping references](NOTICE).
 
 ## Install
 
@@ -30,10 +34,12 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 
 Try it on a copy of your project first.
 
+**Upgrading to 0.3.0-beta.7?** Opening a scene keeps its saved settings. Butt motion can change on the next build, including with existing Natural, Dance and Anime settings. Set up shows a notice for retired Feels. On SDK 3.10.6 or newer, run Set up and apply it to enable the new chest front-back spring. See the [changelog](CHANGELOG.md#030-beta7).
+
 ## Use it
 
 1. Open **Tools > PlotPhysics > Set up my avatar** and pick your avatar.
-2. Follow the four steps. The window can measure the size for you.
+2. If a blendshape slider changes your chest size, set it in Unity first. In step 2, click **Measure my avatar**. It reads the current shape even if the bones stay put. If you change the slider, measure again and apply the new settings. Moving a slider in VRChat won’t retune the physics automatically.
 3. Press **Put it on my avatar**, then **Preview**.
 4. Happy? Save and upload as usual. Not happy? Press **Take it off**.
 
@@ -42,6 +48,10 @@ Try it on a copy of your project first.
 [Guide with pictures](GUIDE.md) · Using an AI agent? [AGENTS.md](AGENTS.md)
 
 Not sure what you like? Try it on the [web page](https://nexrushvr.github.io/plotphysics/), press **Copy recipe** there, then **Paste recipe** in the window.
+
+### Check clothes
+
+Open **Check clothes** in **Preview** after your outfit tools have finished. One run shows chest and Butt through sway, hop and stop. Pick the skin materials for difference bookmarks, or scrub the pictures on their own. Compare the moving frame with the full avatar at rest.
 
 ### What is worn
 
@@ -75,16 +85,16 @@ You get a dial in your avatar's menu. The middle is what you set in Unity. Down 
 
 ## PC and Quest
 
-The parts it uses work on both.
+The parts it uses work on both. In step 3, choose **Light (Quest, crowded worlds)** to use the selected chest **What is worn** setting and leave out hand reactions, Dials and automatic outfit support. The four Butt Feels and **Belly too** still work. Both Butt springs stay active in Light.
 
 <!-- numbers:cost -->
 | Setup | Constraints | Synced bits |
 | --- | --- | --- |
-| **As installed,** one / two breast bones per side | 20 / 22 | 8 |
-| Without the in-game dial | 12 / 14 | 0 |
+| Default chest with Dial on SDK 3.10.6 or newer, one / two bones per side | 25 / 27 | 8 |
+| Legacy chest with Dial, one / two bones per side | 20 / 22 | 8 |
 <!-- /numbers -->
 
-- On the uploaded copy only, it replaces the chest's old PhysBones with one hidden PhysBone and these constraints, plus two PhysBones for touch. The old ones no longer count.
+- On the uploaded copy, the default chest setup uses two hidden PhysBones and two more for touch. Its old PhysBones are replaced. Check the setup window for your avatar's cost.
 - An avatar has 256 synced bits in total.
 - On Android and iOS, VRChat allows 8 PhysBones. An avatar above such a limit loses all of them there, also those of hair and tail. If PlotPhysics would take yours above it, the window asks first, and an upload for Android or iOS stops. Turning off **React to hands** saves 2.
 - By VRChat's own counter these parts alone rate Excellent on PC, and Good or Medium on Quest. Your avatar's rank depends on everything on it.
@@ -133,19 +143,24 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 
 ## Known limits
 
+- Clothing does not change Butt motion.
+- Stick snap turns can swing the chest for about half a second.
+- Raising a leg far sideways can expose skin through tight jeans with any Feel.
+- Big hops with Anime can expose skin through tight clothing.
+- An avatar root rotated by 90° or Butt bones displaced by about 30 mm can change how far or in which direction the Butt moves.
 - **Avatars that already have another breast physics add-on:** use only one of them. Such an add-on may do its work only during the upload. PlotPhysics checks for that at the end of the upload and stops it. The window, the preview and **Test the upload** can't see it.
 - **Not checked yet:** a Quest headset, what friends see, and a real avatar with a single breast bone per side.
 - Sizes go from 100 to 3,000 mL per side. We found no measurements of people above about 1,030 mL. The match is weakest up to 200 mL, in sports bras from 534 mL up, and in loose tops from about 860 mL up. NatuPy calls its own sports bra results not reliable yet.
-- **Single hops:** up and down, the chest moves 93 to 105% as far as in the simulation with the dial in the middle, and 99 to 102% with the dial all the way up, on average over the nine sizes up to 985 mL. Single sizes go from 76% (985 mL without a bra) to 129% (534 mL in a sports bra) in the middle, and from 79% (985 mL without a bra) to 121% (534 mL without a bra) all the way up. Between 860 and 1,200 mL without a bra it is 76 to 96%, and there the shape of the movement is still only a rough match. Above 985 mL we made the targets ourselves.
+- **Single hops:** in the vertical motion test before the front-to-back update, the chest moved 93 to 105% as far as in the simulation with the dial in the middle, and 99 to 102% with the dial all the way up, on average over the nine sizes up to 985 mL. Single sizes go from 76% (985 mL without a bra) to 129% (534 mL in a sports bra) in the middle, and from 79% (985 mL without a bra) to 121% (534 mL without a bra) all the way up. Between 860 and 1,200 mL without a bra it is 76 to 96%, and there the shape of the movement is still only a rough match. Above 985 mL we made the targets ourselves.
 - Up to 985 mL, some dances move more than the simulation, by about 12 to 23%. Too much? Turn the dial down.
 - **Above 985 mL,** a lively test dance reaches 64 to 104% of our targets in a loose top, least at 3,000 mL, and 85 to 127% with more support.
 - **Sideways in a hop, without a bra:** in the simulation the chest also moves sideways, by 25 to 94 mm from 534 mL up. We leave most of that out, it moves 3 to 11 mm. With linked clothes, 860 and 985 mL still swing in and out by 37 to 50 mm in step with the hop, and 635 mL (dial all the way up), 1,200 and 1,500 mL swing more than in the last version, by 5 to 21 mm.
 - **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 8 mm as long as the avatar moves at a steady jog.
-- **Lying down or bent over,** the chest bounces less than in the simulation, and in a sports bra hardly at all.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
 - After a teleport of 5 m the chest can swing out by up to 75 mm, 150 mm at the softest setting, for up to 1.2 seconds. With linked clothes at 985 mL it can be 102 and 126 mm. Above 985 mL it can be 140 and 176 mm, for up to 1.8 seconds.
 - **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't.
-- Skin doesn't ripple and hands leave no dents. Hips and thighs are not covered.
+- Skin doesn't ripple and hands leave no dents.
+- The outside of loose skirts doesn’t follow Butt motion yet.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
 - Does your avatar's own animator have a broken link? Unity then repeats its red line for our copy: "Broken text PPtr in file(Assets/_PlotPhysicsTemp/…". It does no harm.
@@ -184,7 +199,8 @@ None of the people below made, checked or endorsed PlotPhysics. Mistakes are our
 
 ### Built on
 
-- **[NatuPy](https://github.com/mino-minomushi/NatuPy)** by るー ([@ru__ru__ru__ru](https://x.com/ru__ru__ru__ru)), MIT License. This is the motion that PlotPhysics copies. Our settings are fitted to its output, the size measuring uses its 19 rest points, and the web page runs its equations. Without it this tool would not exist.
+- **[NatuPy](https://github.com/mino-minomushi/NatuPy)** by るー ([@ru__ru__ru__ru](https://x.com/ru__ru__ru__ru)), MIT License. This is the chest motion that PlotPhysics copies. Our settings are fitted to its output, the size measuring uses its 19 rest points, and the web page runs its equations. Without it this tool would not exist.
+- An early private version of Butt was tuned against [MomoPhys (MIT)](https://github.com/Myriad-Games-2024/MomoPhys/tree/e0c8feba10e08944fc4941925c5801924c8a1645). The package includes no material from it.
 - **[evolved-bra](https://github.com/Yu-muimi/evolved-bra)** by Yu-muimi ([@Yu_muimi](https://x.com/Yu_muimi)), MIT License. We ran its simulation to find out how much a top holds.
 - **[gait-motion-lab](https://github.com/na-bey/gait-motion-lab)** by na-bey, MIT License. One of NatuPy's running motions is based on it, and the run on our web page takes its timing from that motion.
 
@@ -199,10 +215,6 @@ None of the people below made, checked or endorsed PlotPhysics. Mistakes are our
 
 - **[Softform](https://github.com/zillazh3/Softform)** by zillazh3, MIT License: PhysBone presets for breasts and glutes, with gravity and touch.
 - **[OpenOPPB](https://github.com/Harukoto-Project/OpenOPPB)** by Harukoto Project, Apache-2.0: chest PhysBones with sag, squish and sway, installed from a Unity menu.
-
-### More research like this
-
-- **[oppaiXiv](https://oppaixiv.com/)** by Yu-muimi, who also made evolved-bra: a site that collects research, models and tools on this topic. For people aged 18 or older. PlotPhysics [is listed there too](https://oppaixiv.com/w/bm83gtb).
 
 ### Measurements on people
 

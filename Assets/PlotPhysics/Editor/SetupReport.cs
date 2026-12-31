@@ -44,13 +44,19 @@ namespace NexRush.PlotPhysics
             var o = new List<string> { ToolInfo.Name + " problem report 1" }; Action<string, Func<string>> line = (name, f) => { string t; try { t = f(); } catch (Exception) { t = "unknown"; } o.Add(name + t); };
             line(ToolInfo.Name + " ", () => Version(ToolInfo.Version) + " (" + (Package.FindForAssembly(typeof(SetupReport).Assembly) != null ? "Packages" : "Assets") + ") | VRChat SDK " + Sdk() + " | Unity " + Application.unityVersion + " on " + Application.platform.ToString().Replace("Editor", "") + ", building for " + Builder.Target());
             line("Build tools: ", Tools); line("Last build: ", LastBuild); var d = avatar ? avatar.GetComponent<VRCAvatarDescriptor>() : null; if (!d) { o.Add("Avatar: none found in the open scenes"); return string.Join("\n", o) + "\n"; }
+
             try
             {
+                if (HandsUnavailable(d))
+                    o.Add("A standard hand collider is missing or switched off on this avatar, so that hand cannot trigger touch for others.");
                 var on = avatar.GetComponent<PlotPhysics>(); if (request == null) request = Of(on);
                 using (var t = new Trial(avatar))
                 {
                     var c = t.component; Request r = null; try { r = Request.Read(request); foreach (var s in Setting.All) if (r.values[s.key] != null) try { s.set(c, r.values[s.key]); } catch (Problem) { } } catch (Problem) { }   // a bone or garment that is gone shows up under Problems
                     try { t.MakeBones(false); } catch (BuildError) { } Skeleton k = null; try { k = Skeleton.Read(c); } catch (BuildError) { }
+                    bool hasButt = r != null && r.hasButt ? r.butt != null : avatar.GetComponent<PlotPhysicsButt>();
+                    if (hasButt && LooseSkirt(c, t.copy.GetComponent<VRCAvatarDescriptor>()))
+                        o.Add("The outside of the loose skirt does not follow " + SetupText.ButtEnglish + " motion yet.");
                     var body = t.copy.GetComponent<Animator>(); Func<Func<string>, string> bones = f => k != null ? f() : "unknown";
                     line("Avatar: ", () => (body && body.avatar && body.avatar.isHuman ? "humanoid" : "not humanoid") + " | height " + (c.bodyHeight > 0 ? N(c.bodyHeight, "0.00") + " m (typed)" : bones(() => N(k.height, "0.00") + " m (from the view position)")) + " | root scale " + N(avatar.transform.lossyScale.y, "0.###") + " | uneven scale above the chest: " + bones(() => YesNo(Uneven(k.chest))));
                     line("Bones: ", () => bones(() => k.layoutCode) + ", " + (c.leftBone && c.rightBone ? "picked by hand" : k != null ? "found by name" : "searched by name") + " | extra bones " + c.extraBones.Count);
@@ -59,7 +65,7 @@ namespace NexRush.PlotPhysics
                     line("Skin weights: ", () => { var w = WeightCheck.Run(c); var b = avatar.GetComponent<BetterWeights>(); return w.verdict + " (" + w.reason + ") | better weights " + (!b ? "not added" : N(b.amount * 100) + "%, clothes " + OnOff(b.clothes) + ", add bones " + OnOff(b.addBones) + ", brush strokes " + YesNo(b.paint && b.paint.Any)); });
                     line("Size: ", () => N(c.sizeMl) + " mL per side (" + (Fresh(measured, c.sizeMl) ? "measured" : c.sizeMl == ToolInfo.DefaultSize ? "the start value" : "chosen") + ")" + bones(() => ", " + N(c.sizeMl * Mathf.Pow(k.height / 1.7f, 3)) + " mL on this body").Replace("unknown", "") + Measured(measured));
                     line("Settings: ", () => Presets.Keys[(int)c.support] + ", strength " + N(c.strength * 100) + "%, softness " + N(c.softness, "0.##") + ", sides " + N(c.sideScale * 100) + "%, forward " + N(c.forwardScale * 100) + "%, damping " + N(c.damping, "0.##"));
-                    line("Options: ", () => "dial " + OnOff(c.slider) + ", second dial " + OnOff(c.softnessDial) + ", hands " + OnOff(c.touch) + ", arm swing " + OnOff(c.armSwing) + " | adult confirmed: " + YesNo(r != null ? r.adult : c.adultConfirmed));
+                    line("Options: ", () => "Light " + OnOff(c.light) + ", dial " + OnOff(c.slider) + ", second dial " + OnOff(c.softnessDial) + ", hands " + OnOff(c.touch) + ", arm swing " + OnOff(c.armSwing) + " | adult confirmed: " + YesNo(r != null ? r.adult : c.adultConfirmed));
                     line("Linked clothes: ", () => { var l = c.clothes.Where(x => x != null && x.item).ToArray(); return l.Length == 0 ? "none" : l.Length + " (" + string.Join(", ", l.GroupBy(x => x.support).OrderBy(g => g.Key).Select(g => Presets.Keys[(int)g.Key] + " " + g.Count())) + "), " + l.Count(x => x.item.activeInHierarchy) + " switched on at the start"; });
                     line("FX: ", () => Fx(d));
                 }
@@ -69,6 +75,86 @@ namespace NexRush.PlotPhysics
             }
             catch (Exception e) { o.Add("Avatar: could not be read, " + e.GetType().Name); }                    // the name of the kind of error only, its message can hold names
             return string.Join("\n", o) + "\n";
+        }
+
+        static bool HandsUnavailable(VRCAvatarDescriptor descriptor)
+        {
+            var fields = new SerializedObject(descriptor);
+            var animator = descriptor.GetComponent<Animator>();
+            bool Missing(string field, HumanBodyBones hand)
+            {
+                var collider = fields.FindProperty(field);
+                var state = collider?.FindPropertyRelative("state");
+                if (state == null) return false;
+                var mode = (VRCAvatarDescriptor.ColliderConfig.State)state.enumValueIndex;
+                if (mode == VRCAvatarDescriptor.ColliderConfig.State.Disabled) return true;
+                var target = collider.FindPropertyRelative("transform")?.objectReferenceValue as Transform;
+                if (mode == VRCAvatarDescriptor.ColliderConfig.State.Custom)
+                    return !target || collider.FindPropertyRelative("radius").floatValue <= 0;
+                return !target && (!animator || !animator.isHuman || !animator.GetBoneTransform(hand));
+            }
+            return Missing("collider_handL", HumanBodyBones.LeftHand) || Missing("collider_handR", HumanBodyBones.RightHand);
+        }
+
+        static bool LooseSkirt(PlotPhysics settings, VRCAvatarDescriptor descriptor)
+        {
+            var skirts = descriptor.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r =>
+                r.enabled && r.sharedMesh && r.sharedMesh.isReadable &&
+                (r.name.IndexOf("skirt", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 r.sharedMesh.name.IndexOf("skirt", StringComparison.OrdinalIgnoreCase) >= 0)).ToArray();
+            if (skirts.Length == 0) return false;
+            Skeleton butt;
+            try { butt = ButtRig.Read(settings, descriptor); }
+            catch (Problem) { return false; }
+            var moved = butt.Driven().ToArray();
+            var samples = (from cheek in butt.main
+                           from x in new[] { -1, 0, 1 }
+                           from y in new[] { -1, 0, 1 }
+                           select descriptor.transform.InverseTransformPoint(cheek.position) +
+                               new Vector3(x, y, 0) * (.015f * butt.Scale / descriptor.transform.lossyScale.y)).ToArray();
+            var farthest = samples.Select(v => v.z + .03f).ToArray();
+            var share = new float?[samples.Length];
+            foreach (var skirt in skirts)
+            {
+                var boneMask = skirt.bones.Select(b => b && moved.Any(t => b.IsChildOf(t))).ToArray();
+                var weights = skirt.sharedMesh.boneWeights;
+                var mesh = new Mesh();
+                try
+                {
+                    skirt.BakeMesh(mesh);
+                    var frame = descriptor.transform.worldToLocalMatrix * skirt.transform.localToWorldMatrix;
+                    var points = mesh.vertices.Select(frame.MultiplyPoint3x4).ToArray();
+                    if (weights.Length != points.Length) continue;
+                    float Weight(int i) => Skeleton.Of(weights[i], boneMask);
+                    var faces = mesh.triangles;
+                    for (int j = 0; j + 2 < faces.Length; j += 3)
+                    {
+                        int a = faces[j], b = faces[j + 1], c = faces[j + 2];
+                        var ab = points[b] - points[a];
+                        var ac = points[c] - points[a];
+                        float area = ab.x * ac.y - ab.y * ac.x;
+                        if (Mathf.Abs(area) < 1e-8f) continue;
+                        for (int i = 0; i < samples.Length; i++)
+                        {
+                            var d = samples[i] - points[a];
+                            float u = (d.x * ac.y - d.y * ac.x) / area;
+                            float v = (ab.x * d.y - ab.y * d.x) / area;
+                            if (u < 0 || v < 0 || u + v > 1) continue;
+                            float z = points[a].z + u * ab.z + v * ac.z;
+                            if (z >= farthest[i]) continue;
+                            farthest[i] = z;
+                            share[i] = (1 - u - v) * Weight(a) + u * Weight(b) + v * Weight(c);
+                        }
+                    }
+                }
+                finally { UnityEngine.Object.DestroyImmediate(mesh); }
+            }
+            bool BelowLimit(int start)
+            {
+                var hits = share.Skip(start).Take(9).Where(x => x.HasValue).Select(x => x.Value).ToArray();
+                return hits.Length >= 3 && hits.Average() < .10f;
+            }
+            return BelowLimit(0) && BelowLimit(9);
         }
 
         static string N(float v, string format = "0") { return v.ToString(format, System.Globalization.CultureInfo.InvariantCulture); }

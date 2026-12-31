@@ -94,8 +94,9 @@ namespace NexRush.PlotPhysics
                 }
                 finally { Builder.Stopped = stopped; }
 
-                if (copy.GetComponentInChildren<BetterWeights>(true) || copy.GetComponentInChildren<PlotPhysics>(true))
+                if (copy.GetComponentInChildren<BetterWeights>(true) || copy.GetComponentInChildren<PlotPhysics>(true) || copy.GetComponentInChildren<PlotPhysicsButt>(true))
                     throw Problem.With("finished_save_failed", "A setup component is still on the copy.");
+                if (LastLook.ChestDepthTrouble(copy) is string depthProblem) throw Problem.With("finished_save_failed", depthProblem);
                 CheckReferences(copy);
                 new GameObject(Marker).transform.SetParent(copy.transform, false);
                 WriteNotices(working);

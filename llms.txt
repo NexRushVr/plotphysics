@@ -1,6 +1,6 @@
 # PlotPhysics
 
-> Better chest physics for VRChat avatars, matched to physics research. A free Unity tool that sets up your PhysBones to move like NatuPy, a model fitted to finite-element simulations. For adult characters only. It is open source, uses PhysBones and constraints, and needs no shader. The tool contains no AI and never uploads anything.
+> PlotPhysics sets up chest and butt PhysBones for VRChat in Unity. Chest motion follows NatuPy. Butt motion has four settings based on simulations and visual tuning. For adult characters only. It is open source, uses PhysBones and constraints, and needs no shader. The tool contains no AI and never uploads anything.
 
 Ask the person to confirm that the character is an adult before you use it. Run the dry run (`plan`) before `apply`.
 

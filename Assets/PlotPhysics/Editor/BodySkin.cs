@@ -42,7 +42,7 @@ namespace NexRush.PlotPhysics
         }
         static string Kind(HumanBodyBones h)
         {
-            if (h == HumanBodyBones.Hips) return "hips"; if (h == HumanBodyBones.Neck || h == HumanBodyBones.Head) return "head"; if (h >= HumanBodyBones.LeftThumbProximal && h <= HumanBodyBones.RightLittleDistal || h == HumanBodyBones.LeftHand || h == HumanBodyBones.RightHand) return "hand";
+            if (h == HumanBodyBones.Hips) return "butt"; if (h == HumanBodyBones.Neck || h == HumanBodyBones.Head) return "head"; if (h >= HumanBodyBones.LeftThumbProximal && h <= HumanBodyBones.RightLittleDistal || h == HumanBodyBones.LeftHand || h == HumanBodyBones.RightHand) return "hand";
             if (h == HumanBodyBones.LeftShoulder || h == HumanBodyBones.RightShoulder || h == HumanBodyBones.LeftUpperArm || h == HumanBodyBones.RightUpperArm || h == HumanBodyBones.LeftLowerArm || h == HumanBodyBones.RightLowerArm) return "arm";
             if (h == HumanBodyBones.LeftFoot || h == HumanBodyBones.RightFoot || h == HumanBodyBones.LeftToes || h == HumanBodyBones.RightToes) return "foot"; if (h == HumanBodyBones.LeftUpperLeg || h == HumanBodyBones.RightUpperLeg || h == HumanBodyBones.LeftLowerLeg || h == HumanBodyBones.RightLowerLeg) return "leg"; return "";
         }

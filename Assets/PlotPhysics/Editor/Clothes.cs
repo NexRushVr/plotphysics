@@ -22,6 +22,7 @@ namespace NexRush.PlotPhysics
 
         public static void Check(PlotPhysics s)
         {
+            if (s.light) return;
             foreach (var c in s.clothes) if (c != null && c.item && (!c.item.transform.IsChildOf(s.transform) || c.item == s.gameObject)) throw new BuildError("\"" + c.item.name + "\" in the clothes list is not a garment of this avatar. Pick an object from inside \"" + s.name + "\".", "garment_outside_avatar", c.item.name);
         }
 

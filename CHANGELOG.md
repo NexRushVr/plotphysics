@@ -2,6 +2,35 @@
 
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
+
+## 0.3.0-beta.7
+
+- Butt has four Feels: Calm, Natural, Dance and Anime. Opening a scene keeps its saved settings. Its Butt motion can change on the next build, even before you apply settings again.
+- Set up shows a notice in English or Japanese for the four retired Feels. Athletic maps to Calm, Natural long and Soft map to Natural, and Anime Max maps to Anime.
+- Existing Natural and Anime settings can move differently without an upgrade notice. Existing Dance gains 80% Bounce on its next build without an upgrade notice.
+- To enable the new chest front-back spring, open Set up and apply the settings on SDK 3.10.6 or newer. The default chest setup with one bone per side uses two hidden PhysBones, two more for touch and 25 constraints.
+
+## 0.3.0-beta.6
+
+- Butt can move front to back as well as up and sideways. The rig keeps its spring axes level when the pelvis tilts.
+- Natural long takes longer to settle. Anime bounces higher and Anime Max goes further. Update the avatar in setup to switch it to the new rig.
+- Butt uses Nothing tight. Older support choices are still read.
+- **Check clothes** compares the full avatar at rest and in motion in Play mode. Watch the chest and Butt sway, hop and stop in one run.
+- **Light** uses the support you choose and leaves out hand reactions, Dials and automatic outfit support.
+
+## 0.3.0-beta.5
+
+- Choose from Calm, Athletic, Natural, Soft, Dance and Anime. Natural is the default. Soft moves with one slow, heavy swing.
+- The rig limits travel on deep shapes. Use Strength to change the amount of motion.
+- **Thighs and hip sides too** uses smaller hip dips and a longer fade down the thigh.
+- **Belly too** adds opt-in movement for avatars with a suitable weighted belly bone. Choose Flat, Normal or Round.
+
+## 0.3.0-beta.4
+
+- Set up Butt on its own or alongside the chest. Measure Size and select an initial Feel. Natural was the default. Anime moved slower and wobbled longer.
+- The Butt motion table covers projections from 31 to 120 mm. Its two sides share one PhysBone with two branches.
+- Butt and chest share one setup window. Each keeps its own Strength and in-game Dial.
+
 ## 0.2.0-beta.5
 
 - **Copy share link** sends your settings to a friend. Leave out the size if you like. Open the link for a preview or paste it in Unity.

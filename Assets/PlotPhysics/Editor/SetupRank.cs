@@ -17,8 +17,15 @@ namespace NexRush.PlotPhysics
         {
             var r = Request.Read(request); using (var t = new Trial(avatar))
             {
-                var c = t.component; foreach (var s in Setting.All) if (r.values[s.key] != null) s.set(c, r.values[s.key]);
-                var before = Rate(t.copy, mobile); new RigBuilder(Skeleton.Read(c), c, Presets.Pick(c.sizeMl, c.support, c.softness, c.damping)).Build(); UnityEngine.Object.DestroyImmediate(c); var after = Rate(t.copy, mobile);
+                var c = t.component;
+                if (Api.SetChestDepth(r, t.copy.GetComponent<PlotPhysicsButt>())) c.chestDepth = true;
+                foreach (var s in Setting.All) if (r.values[s.key] != null) s.set(c, r.values[s.key]);
+                var before = Rate(t.copy, mobile);
+                if (r.hasButt) ButtSettings.Write(t.copy, r.butt, false);
+                var butt = t.copy.GetComponent<PlotPhysicsButt>();
+                if (!butt || butt.chest) new RigBuilder(Skeleton.Read(c), c, Presets.Pick(c.sizeMl, c.support, c.softness, c.damping)).Build();
+                if (butt) ButtRig.Build(butt, ButtRig.Read(c, t.copy.GetComponent<VRC.SDK3.Avatars.Components.VRCAvatarDescriptor>()), ButtRig.Choice(butt));
+                UnityEngine.Object.DestroyImmediate(c); var after = Rate(t.copy, mobile);
                 PerformanceRating worst = after.Values.Max(); var parts = after.Where(x => x.Value == worst && before.ContainsKey(x.Key) && x.Value > before[x.Key]).Select(x => Part(x.Key.ToString())).Distinct().ToArray(); return parts.Length > 0 ? parts : new[] { "part_other" };
             }
         }

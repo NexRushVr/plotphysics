@@ -1,11 +1,12 @@
 # PlotPhysics for agents
 
-This Unity tool gives an **adult** VRChat avatar chest PhysBones fitted to a physics simulation. It adds one component. The moving parts exist only on the uploaded copy.
+PlotPhysics adds chest or Butt motion to **adult** VRChat avatars. The rig builds on the upload copy.
 
 ## Rules
 
 1. **Ask the person: "Is this character an adult?"** Send `"adult_confirmed": true` only after a clear yes, then in every call. A yes counts for one avatar only. No yes: stop.
-2. **Size and clothing are the person's choice.** Offer `measure`. Show the likely size, its range and the body height it used (`body_height_m`, `body_height_from`): a wrong height gives a wrong size. If their eye disagrees, it wins. Outline: **Tools > PlotPhysics > Set up my avatar**, step 2.
+2. Let the person choose size and clothing. Offer `measure` after adjusting sliders. Show the estimate, range, `body_height_m` and `body_height_from`. Check the outline in step 2. Trust their eye.
+
 3. **Run `plan` before `apply`.** Show the changes, wait for their OK.
 4. **Never upload.** The person does that.
 5. Work on a copy of the project that has every package the avatar needs. Don't edit the avatar or the package to get around a problem.
@@ -33,16 +34,19 @@ Unity -batchmode -projectPath "<project>" -executeMethod NexRush.PlotPhysics.Cli
 ```
 
 - Use full paths. Don't add `-quit`.
-- **Which avatar?** Leave out `-ppAvatar` in the first `inspect`. If there are several, `choices` lists them: ask.
-- **Add `-ppSave` to `apply` and `remove`,** or nothing is kept. This writes the whole scene. It refuses if prefabs or scripts are missing: have them installed, don't force it.
-- Commands take 10 seconds or more, large projects minutes. Set a generous time limit.
-- Exit codes: 0 ok, 1 see `problems`, 2 wrong call.
-- Delete `out.json` before each call. None after it: read the log.
-- Editor open? Call `NexRush.PlotPhysics.Api.Plan(json)` and so on from editor code.
+- Omit `-ppAvatar` on first `inspect`. Ask which avatar if `choices` lists several.
+- `apply` and `remove` require `-ppSave` for persistence. This saves the entire scene. Resolve missing prefabs or scripts first.
+- Allow several minutes. Use a fresh output path. Missing output? Check the log.
+- Exit 0 succeeds, 1 reports problems, 2 indicates incorrect usage.
+- In the open editor use `NexRush.PlotPhysics.Api.Plan(json)` and related methods.
+
+## Butt
+
+For buttock bones, `plan` and `apply` accept `butt` with `size` (small, medium, large), `feel` (calm, natural, dance, anime), `softness`, `strength` and `dial`. Set `butt.chest` false for Butt alone. Omit `butt` to keep, send null to remove. Ask before enabling Butt from a link.
 
 ## Finished copies for distribution
 
-For sold avatars, recommend PlotPhysics from VCC or ALCOM first. If asked for a finished prefab, confirm the character is an adult for this save. Use `-pp bake` with `-ppIn` containing `{"schema":1,"adult_confirmed":true,"finished_folder":"Assets/My Avatar finished"}`. The folder must be new. Omit it for a free name under Assets. Leave out `-ppSave`, recipes and options. With Unity open, use `Api.Bake(json)`. Check `finished_prefab`, pass on `dependencies_outside_folder`, and include the notices and buyer text. The creator and buyer need VRChat SDK 3.10.6 or newer.
+Prefer VCC or ALCOM. For a requested prefab, confirm adulthood again. Creator and buyer need VRChat SDK 3.10.6+. Run `-pp bake` or `Api.Bake(json)` with `{"schema":1,"adult_confirmed":true,"finished_folder":"Assets/My Avatar finished"}` in `-ppIn`. Choose a new folder or omit it. Omit `-ppSave`, recipes and options. Check `finished_prefab`, explain `dependencies_outside_folder` and include notices and buyer text.
 
 ## Example
 
@@ -53,20 +57,20 @@ For sold avatars, recommend PlotPhysics from VCC or ALCOM first. If asked for a 
  "recipe": {"recipe": 1, "size_ml": 534.21, "support": "bra"}}
 ```
 
-`out.json` of `plan`, shortened:
+Shortened `plan` output for two chest bones per side. Use the avatar’s actual plan for costs.
 
 ```json
 {"schema": 1, "tool": "PlotPhysics", "command": "plan", "ok": true, "problems": [],
  "changes": [{"setting": "component", "from": null, "to": "added to My Avatar"}],
- "on_upload": {"adds_constraints": 22, "adds_physbones": 3, "removes_physbones": 4, "adds_contacts": 0, "adds_synced_bits": 8},
+ "on_upload": {"adds_constraints": 27, "adds_physbones": 4, "removes_physbones": 4, "adds_contacts": 0, "adds_synced_bits": 8},
  "cost": {"rank_pc_before": "Medium", "rank_pc_after": "Medium"}}
 ```
 
 `apply` must answer with `saved` true, `verify` with `trial_build_ok` true. With a `synced_bits_over_limit` note, don't say "ready to upload".
 
-**Recipe:** `size_ml` is one breast on a body 1.70 m tall, 100 to 3000: measured or chosen. Above 984.55, pass on `uses.size_basis`. `support`: `none` = no bra, or only a loose top. `bikini` = bikini, or a fitted stretch top. `bra`. `sports` = sports bra. `max` = tight compression, an estimate. Optional: `softness` 1 to 2, `strength` (1 = as simulated).
+**Recipe** uses `size_ml` per side at 1.70 m (100–3000). Above 984.55 report `uses.size_basis`. For `support` choose `none` (loose top), `bikini` (fitted), `bra`, `sports` or `max` (estimated compression). Optional `softness` 1–2 and `strength` (1 matches simulation).
 
-**A link someone shared:** send `"share_link": "..."` instead of `recipe`. Size and options that it doesn't carry stay as they are. A link never replaces rule 1.
+Replace `recipe` with `share_link` to retain unspecified size and options. Rule 1 still applies.
 
 **Options** and their normal values:
 
@@ -82,11 +86,15 @@ With `recipe`, any other key you leave out goes back to normal. To change one th
 
 ## Problem codes
 
-Each entry in `problems` has `code`, `severity`, `message` for people and `fix`. An `error` stops the command: do what `fix` says, then retry. A `note` doesn't: tell the person.
+Each problem has `code`, `severity`, `message` and `fix`. Stop on errors. Explain notes.
 
 | Code | What to do |
 |---|---|
 | `adult_not_confirmed` | Rule 1 |
+| `chest_rig_changed` `butt_rig_changed` | Check the log for another tool changing the spring |
+| `butt_measure_skin` | Unhide the body and remeasure or enter Size |
+| `butt_depth_default` | Explain preset depth |
+| `butt_feel_replaced` `butt_support_ignored` | Explain the replacement Feel or Nothing tight |
 | `bones_not_found` `bones_ambiguous` `bones_uneven` `same_bone` `bone_path_not_found` `bone_path_ambiguous` `bone_outside_avatar` `bone_not_below_chest` `bone_not_on_chest` `bones_without_skin` `no_shared_chest` | Ask, then set `left_bone` and `right_bone` |
 | `no_mesh` `bones_move_nothing` `skin_missing` `nearly_flat` `measure_failed` | Ask for a size |
 | `height_wrong` `height_unknown` | Ask, then set `body_height_m` |
@@ -97,6 +105,9 @@ Each entry in `problems` has `code`, `severity`, `message` for people and `fix`.
 | `share_newer` `share_support` | Check the version |
 | `share_twice` `share_incomplete` `share_value` `share_conflict` | Correct the input |
 | `share_unknown` `share_unknown_hidden` | Report skipped keys |
+| `butt_link_confirmation` | Ask before enabling Butt |
+| `butt_dial_exists` | Rename the existing parameter or turn off the Butt Dial |
+| `butt_bones_missing` `butt_bones_ambiguous` `butt_bones_no_skin` | Check the named buttock bones and skin |
 | `finished_copy` | Return to the original avatar to change the motion |
 | `finished_folder_exists` `finished_folder_invalid` | Choose a fresh folder under Assets |
 | `finished_sdk_old` `finished_save_failed` | Stop and show the message |

@@ -7,6 +7,9 @@ namespace NexRush.PlotPhysics
     /// <summary>Every sentence of the step-by-step window, English with Japanese next to it. Problems have their own table in ApiProblems.cs.</summary>
     internal static class SetupText
     {
+        public const string ButtEnglish = "Butt", ButtJapanese = "お尻";
+        public static string ButtLabel(bool japanese) => japanese ? ButtJapanese : ButtEnglish;
+
         public static string Get(string key, bool japanese, params object[] args) { var t = All[key][japanese ? 1 : 0]; return args.Length == 0 ? t : string.Format(t, args); }
 
         const string LanguageKey = ToolInfo.Id + ".Language";
@@ -21,6 +24,12 @@ namespace NexRush.PlotPhysics
 
         public static readonly Dictionary<string, string[]> All = new Dictionary<string, string[]>
         {
+            { "light", new[] { "Light (Quest, crowded worlds)", "軽量 (Quest、混雑したワールド)" } },
+            { "light_tip", new[] { "Uses What is worn and skips hand reactions, Dials and automatic outfit support.", "「着用中」の設定を使います。ビルドには手への反応、ダイヤル、衣装に応じた自動切り替えは含まれません。" } },
+            { "mobile_room", new[] { "Whole-avatar mobile physics headroom. Each pair is Medium / hard limit. Negative means over. Counts include PlotPhysics before other build tools run.", "アバター全体のモバイル上限までの余裕（Medium / 強制制限）。負の値は超過です。他のビルドツールが実行される前の PlotPhysics を含みます。" } },
+            { "mobile_room_unknown", new[] { "Whole-avatar mobile headroom could not be calculated.", "モバイル上限までの余裕を計算できませんでした。" } },
+            { "light_drop", new[] { "For PhysBones, drop React to hands first. For Contacts, drop automatic outfit support first. For Constraints, drop the Dials first. Light applies all three.", "PhysBone は手への反応、コンタクトは衣装の自動切り替え、コンストレイントはダイヤルから外します。軽量設定は 3 つとも外します。" } },
+            { "light_room_left", new[] { "If more room is needed, leave out the PlotPhysics body motion you use least.", "さらに余裕が必要な場合は、使用頻度の低い PlotPhysics の体の動きを外します。" } },
             { "title", new[] { "Set up my avatar", "アバターの設定" } },
             { "share_copy", new[] { "Copy share link", "共有リンクをコピー" } },
             { "share_size", new[] { "Include the size ({0} mL)", "サイズ（{0} mL）を含める" } },
@@ -76,7 +85,7 @@ namespace NexRush.PlotPhysics
             { "looks_good", new[] { "Both chest bones were found. Press Next. You can watch them move in step 4.", "左右の胸のボーンが見つかりました。「次へ」を押してください。動きはステップ 4 で見られます。" } },
             { "looks_good_tick", new[] { "Both chest bones were found. If this character is an adult, tick the box above and press Next. You can watch the bones move in step 4.", "左右の胸のボーンが見つかりました。成人のキャラクターなら、上のチェックを入れて「次へ」を押してください。動きはステップ 4 で見られます。" } },
             { "wrong", new[] { "Does something look wrong?", "何か違いますか?" } },
-            { "wrong_check", new[] { "Open the avatar in the Hierarchy window and look below Hips, Spine and Chest for names like Breast, Boob or Bust. Drag the left and the right one into the two fields above. If there are no such bones, this tool cannot move the chest of this avatar.", "Hierarchy ウィンドウでアバターを開き、Hips、Spine、Chest の下で Breast、Boob、Bust のような名前を探してください。左と右のボーンを、上の 2 つの欄にドラッグします。そのようなボーンがないアバターの胸は動かせません。" } },
+            { "wrong_check", new[] { "Open the avatar in the Hierarchy window and look below the pelvis, Spine and Chest for names like Breast, Boob or Bust. Drag the left and the right one into the two fields above. If there are no such bones, this tool cannot move the chest of this avatar.", "Hierarchy ウィンドウでアバターを開き、Hips、Spine、Chest の下で Breast、Boob、Bust のような名前を探してください。左と右のボーンを、上の 2 つの欄にドラッグします。そのようなボーンがないアバターの胸は動かせません。" } },
             { "use_pair", new[] { "Use {0} and {1}", "{0} と {1} を使う" } },
 
             { "size_what", new[] { "This step sets how big the chest is, because a bigger one swings slower and further.", "胸の大きさを決めます。大きいほど、ゆっくり大きく揺れるためです。" } },
@@ -109,6 +118,28 @@ namespace NexRush.PlotPhysics
             { "size_wrong", new[] { "You do not need an exact number. Go on, look at the preview in step 4, then come back and try another size.", "ぴったりの数字でなくて大丈夫です。先に進んでステップ 4 のプレビューを見てから、戻って別のサイズを試してください。" } },
 
             { "feel_what", new[] { "This step sets how it moves. Choose what is worn. If you are not sure about the rest, leave it.", "動き方を決めます。まず、着ているものを選んでください。ほかはそのままで大丈夫です。" } },
+            { "butt_size", new[] { "Size", "サイズ" } },
+            { "butt_feel", new[] { "Feel", "動きの感じ" } },
+            { "butt_softness", new[] { "Softness", "柔らかさ" } },
+            { "butt_softness_tip", new[] { "How far it moves.", "どれくらい大きく揺れるか。" } },
+            { "butt_bounce", new[] { "Bounce", "弾み" } },
+            { "butt_bounce_tip", new[] { "How long it keeps wobbling after a landing or a stop.", "着地や停止のあと、揺れがどれくらい続くか。" } },
+            { "butt_dial", new[] { "Dial", "ダイヤル" } },
+            { "butt_strength", new[] { "Strength", "強さ" } },
+            { "butt_feel_athletic", new[] { "Athletic", "アスレチック" } },
+            { "butt_feel_natural_long", new[] { "Natural long", "ナチュラルロング" } },
+            { "butt_feel_soft", new[] { "Soft", "ソフト" } },
+            { "butt_light_level", new[] { "Both " + ButtEnglish + " springs stay active.", ButtJapanese + "のスプリングは両方とも動きます。" } },
+            { "butt_sides_swapped", new[] { "Measurement corrected " + ButtEnglish + " bones whose left and right names are reversed.", "名前と位置の左右が逆の" + ButtJapanese + "ボーンを補正して測りました。" } },
+            { "butt_feel_anime_max", new[] { "Anime Max", "アニメ最大" } },
+            { "butt_feel_own", new[] { "Your own", "カスタム" } },
+            { "butt_motion_limited", new[] { "Motion is limited to what the mesh can carry.", "メッシュに無理がかからない範囲に動きを抑えています。" } },
+            { "butt_belly", new[] { "Belly too", "お腹も揺らす" } },
+            { "butt_belly_shape", new[] { "Belly shape", "お腹の形" } },
+            { "butt_belly_flat", new[] { "Flat", "平ら" } },
+            { "butt_belly_normal", new[] { "Normal", "普通" } },
+            { "butt_belly_round", new[] { "Round", "丸い" } },
+            { "butt_thighs", new[] { "Thighs and hip sides too", "太ももと腰の横も揺らす" } },
             { "support", new[] { "What is worn", "着ているもの" } },
             { "support_none", new[] { "No bra, or only a loose top", "ブラなし、またはゆったりしたトップスだけ" } }, { "support_bikini", new[] { "Bikini, or a fitted stretch top", "ビキニ、またはぴったりしたストレッチのトップス" } }, { "support_bra", new[] { "Bra", "ブラ" } }, { "support_sports", new[] { "Sports bra", "スポーツブラ" } }, { "support_max", new[] { "Max support (estimate): very tight compression", "最大サポート (推定): とてもきつい着圧" } },
             { "clothes", new[] { "Clothes that change the support", "サポートを変える服" } }, { "clothes_tip", new[] { "While one of these is switched on, its support counts instead of the choice above, also if it is softer. If several are on, the firmest one wins.", "ここに入れた服を表示している間は、上の選択より弱くても、その服のサポートになります (複数のときは一番しっかりしたもの)。" } },
@@ -124,6 +155,9 @@ namespace NexRush.PlotPhysics
             { "arms_old", new[] { "Left out here: it needs VRChat SDK 3.10.6 or newer. The chest then moves as in 0.2.0-beta.1. Everything else works.", "ここでは省かれます。VRChat SDK 3.10.6 以降が必要です。胸の動きは0.2.0-beta.1と同じになります。ほかの機能は動きます。" } },
             { "side", new[] { "Side to side (%)", "左右の動き (%)" } }, { "forward", new[] { "Forward and back (%)", "前後の動き (%)" } }, { "scale_tip", new[] { "100% is what the simulation says.", "100% がシミュレーションの動きです。" } },
             { "paste", new[] { "Paste recipe", "レシピを貼り付け" } }, { "paste_tip", new[] { "A recipe is the text you copy on the " + ToolInfo.Name + " web page. It fills in the feel, and the size if you have not set one.", "レシピは、" + ToolInfo.Name + " のウェブページ (英語) でコピーした文章です。動きの設定が入ります。サイズは、まだ決めていないときだけ入ります。" } },
+            { "butt_link_title", new[] { ButtEnglish + " settings in this link", "このリンクの" + ButtJapanese + "設定" } },
+            { "butt_link_question", new[] { "Add the " + ButtEnglish + " settings to this avatar's setup? You can review their cost before applying.", "このアバターの設定に" + ButtJapanese + "を追加しますか？適用前に負荷を確認できます。" } },
+            { "butt_link_yes", new[] { "Add " + ButtEnglish + " settings", ButtJapanese + "設定を追加" } },
             { "pasted", new[] { "Recipe pasted. It changed:", "レシピを貼り付けました。変わったところ:" } }, { "pasted_line", new[] { "{0}: {1} > {2}", "{0}: {1} > {2}" } }, { "pasted_same", new[] { "Recipe pasted. Nothing changed, you had the same values.", "レシピを貼り付けました。今の設定と同じなので、何も変わりません。" } },
             { "pasted_size", new[] { "Your size stays {0} mL. The recipe was made with {1} mL.", "サイズは {0} mL のままです。レシピのサイズは {1} mL です。" } }, { "pasted_take", new[] { "Use {0} mL from the recipe", "レシピの {0} mL を使う" } }, { "damping", new[] { "Damping", "減衰" } },
             { "feel_wrong", new[] { "Too much movement: lower the strength, or choose more support. Too stiff: raise the softness. You can change all of this again later.", "動きすぎるときは、強さを下げるか、サポートの強いものを選びます。硬すぎるときは、柔らかさを上げます。あとからいつでも変えられます。" } },
@@ -197,7 +231,7 @@ namespace NexRush.PlotPhysics
             { "hidden_eye", new[] { "Your avatar is hidden in the Scene view, so the preview has nothing to show. Click the crossed-out eye next to its name in the Hierarchy window, then press Preview.", "アバターが Scene の画面で非表示になっているため、プレビューに何も映りません。Hierarchy ウィンドウで、名前の横にある斜線の入った目のマークを押してから、「プレビュー」を押してください。" } },
             { "hidden_empty", new[] { "No mesh of your avatar is switched on, so the preview has nothing to show. Switch on its body, then press Preview.", "アバターのメッシュがすべてオフになっているため、プレビューに何も映りません。体のメッシュをオンにしてから、「プレビュー」を押してください。" } },
             { "play_no_rig", new[] { "The avatar in this preview has no " + ToolInfo.Name + " yet. Stop, then press the button in step 4 first.", "このアバターにはまだ " + ToolInfo.Name + " が付いていません。止めてから、先にステップ 4 のボタンを押してください。" } },
-            { "hop", new[] { "Bounce", "上下" } }, { "sway", new[] { "Side to side", "左右" } }, { "turn", new[] { "Turn", "回転" } }, { "still", new[] { "Stand still", "止まる" } }, { "stop", new[] { "Stop the preview", "プレビューを終える" } },
+            { "hop", new[] { "Up and down", "上下" } }, { "sway", new[] { "Side to side", "左右" } }, { "turn", new[] { "Turn", "回転" } }, { "still", new[] { "Stand still", "止まる" } }, { "stop", new[] { "Stop the preview", "プレビューを終える" } },
         };
     }
 }

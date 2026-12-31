@@ -23,6 +23,59 @@ namespace NexRush.PlotPhysics
         static IEnumerable<Setting> Recipe => Setting.All.Where(s => s.group == "recipe");
 
         public readonly JsonObject Values = new JsonObject();
+        readonly JsonObject butt = new JsonObject();
+        public bool HasButt => butt.Keys.Any();
+        public bool HasLegacyButtSupport => butt["support"] is string support && support != "none";
+
+        public ButtSettings Butt(ButtSettings current)
+        {
+            var settings = (current ?? ButtSettings.Default()).Json();
+            if (butt.Has("size") || butt.Has("size_ml"))
+            {
+                settings["depth_mm"] = 0f;
+                settings["size_rough"] = false;
+                if (!butt.Has("size_ml")) settings["size_ml"] = 0f;
+            }
+            foreach (string key in butt.Keys) settings[key] = butt[key];
+            return ButtSettings.Read(settings);
+        }
+
+        bool ReadButt(string key, string value)
+        {
+            switch (key)
+            {
+                case "butt_belly":
+                    if (value != "1") throw new Problem("share_value", key);
+                    butt.Add("belly", true);
+                    return true;
+                case "butt_belly_shape":
+                    if (value != "flat" && value != "normal" && value != "round")
+                        throw new Problem("share_value", key);
+                    butt.Add("belly_shape", value);
+                    return true;
+                case "butt_thighs":
+                    if (value != "1") throw new Problem("share_value", key);
+                    butt.Add("thighs", true);
+                    return true;
+                case "butt_size":
+                case "butt_support":
+                    string word = value.ToLowerInvariant();
+                    var names = key == "butt_size" ? new[] { "small", "medium", "large" } : new[] { "none", "leggings", "jeans" };
+                    if (!names.Contains(word)) throw new Problem("share_value", key);
+                    butt.Add(key.Substring(5), word);
+                    return true;
+                case "butt_size_ml":
+                case "butt_bounce":
+                case "butt_softness":
+                case "butt_strength":
+                    bool dimension = key == "butt_size_ml";
+                    if (!Number.IsMatch(value) || !double.TryParse(value, NumberStyles.AllowDecimalPoint, Invariant, out double n)
+                        || n < (key == "butt_softness" ? .2 : dimension ? .001 : 0) || n > (dimension ? ButtSettings.MaxVolume : key == "butt_bounce" ? 1 : 5)) throw new Problem("share_value", key);
+                    butt.Add(key.Substring(5), n);
+                    return true;
+                default: return false;
+            }
+        }
         public string By { get; private set; }
         public Problem Warning { get; private set; }
 
@@ -71,6 +124,16 @@ namespace NexRush.PlotPhysics
                 if (at < 1) throw new Problem("share_invalid");
                 string key = Decode(part.Substring(0, at)).ToLowerInvariant(), value = Decode(part.Substring(at + 1));
                 if (key.Any(char.IsWhiteSpace) || key == "") throw new Problem("share_invalid");
+                if (key.StartsWith("hips_", StringComparison.Ordinal))
+                {
+                    string setting = key.Substring(5);
+                    switch (setting)
+                    {
+                        case "belly": case "belly_shape": case "thighs": case "size": case "support":
+                        case "size_ml": case "bounce": case "softness": case "strength":
+                            key = "butt_" + setting; break;
+                    }
+                }
                 if (!seen.Add(key)) throw new Problem("share_twice", key);
                 if (key == "by")
                 {
@@ -78,6 +141,7 @@ namespace NexRush.PlotPhysics
                     continue;
                 }
                 if (key.StartsWith("utm_", StringComparison.Ordinal) || key == "fbclid" || key == "gclid") continue;
+                if (answer.ReadButt(key, value)) continue;
                 var s = Recipe.FirstOrDefault(item => item.key == key);
                 if (s == null)
                 {
@@ -119,7 +183,7 @@ namespace NexRush.PlotPhysics
             return s.key == "size_ml" ? null : s.normal;
         }
 
-        public static string Write(Func<Setting, object> value, bool includeSize)
+        public static string Write(Func<Setting, object> value, bool includeSize, ButtSettings butt = null)
         {
             var fields = new List<string> { "pp=1" };
             foreach (var s in Recipe.OrderBy(s => Required.Contains(s.key) ? Array.IndexOf(Required, s.key) : Required.Length))
@@ -141,10 +205,21 @@ namespace NexRush.PlotPhysics
                 }
                 fields.Add(s.key + "=" + written);
             }
+            if (butt != null)
+            {
+                fields.Add("butt_size_ml=" + Math.Max(.001, ButtSettings.Volume(butt.size, butt.sizeMl)).ToString("0.###", Invariant));
+                if (butt.thighs) fields.Add("butt_thighs=1");
+                if (butt.belly) fields.Add("butt_belly=1");
+                if (butt.bellyShape != BellyShape.Normal)
+                    fields.Add("butt_belly_shape=" + butt.bellyShape.ToString().ToLowerInvariant());
+                fields.Add("butt_softness=" + Math.Round(Math.Max(.2, Math.Min(5, butt.softness)), 3, MidpointRounding.AwayFromZero).ToString("0.###", Invariant));
+                fields.Add("butt_bounce=" + butt.bounce.ToString("0.###", Invariant));
+                fields.Add("butt_strength=" + Math.Round(Math.Max(0, Math.Min(5, butt.strength)), 3, MidpointRounding.AwayFromZero).ToString("0.###", Invariant));
+            }
             fields.Add("by=" + ToolInfo.Version);
             return Prefix + string.Join("&", fields);
         }
 
-        public static string Write(PlotPhysics component, bool includeSize) => Write(s => s.get(component), includeSize);
+        public static string Write(PlotPhysics component, bool includeSize) => Write(s => s.get(component), includeSize, ButtSettings.Effective(component.GetComponent<PlotPhysicsButt>()));
     }
 }

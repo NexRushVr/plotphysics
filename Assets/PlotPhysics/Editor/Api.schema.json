@@ -14,10 +14,34 @@
         "adult_confirmed": {"type": ["boolean", "null"], "description": "A person's statement that this character is an adult. Needed as true for measure, plan and apply. Ask the person. Never fill it in yourself."},
         "recipe": {"anyOf": [{"$ref": "#/$defs/recipe"}, {"type": "null"}]},
         "options": {"anyOf": [{"$ref": "#/$defs/options"}, {"type": "null"}]},
+        "butt": {"anyOf": [{"$ref": "#/$defs/butt"}, {"type": "null"}], "description": "Optional Butt setup. Omit to keep it, or send null to remove it."},
         "share_link": {"type": ["string", "null"], "description": "Format 1 share link in place of recipe."},
         "finished_folder": {"type": ["string", "null"], "description": "bake: new folder under Assets. If omitted, chooses a free name."},
         "save_scene": {"type": ["boolean", "null"], "description": "Save the scene after apply or remove. Same as -ppSave. The old scene file is copied first, see scene_backup."},
         "save_with_missing_parts": {"type": ["boolean", "null"], "description": "Save although scripts or prefabs of this scene are missing from the project. Unity can then lose their data, also on other avatars. Only if the person accepts that. Without it such a save is refused with save_would_lose_data."}
+      }
+    },
+    "buttSkinSide": {
+      "type": "object", "required": ["share", "assumed", "very_loose", "factor"],
+      "properties": {"share": {"type": "number"}, "assumed": {"type": "boolean"}, "very_loose": {"type": "boolean"}, "factor": {"type": "number"}}
+    },
+    "butt": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "chest": {"type": "boolean", "default": true},
+        "size": {"enum": ["small", "medium", "large"], "default": "medium"},
+        "size_ml": {"type": "number", "minimum": 0, "maximum": 10000, "default": 0},
+        "depth_mm": {"type": "number", "minimum": 0, "maximum": 300, "default": 0, "description": "Projection measured on the avatar, used internally. Zero when Size is typed."},
+        "size_rough": {"type": "boolean", "default": false, "description": "Measured projection supplied a rough typical volume."},
+        "bounce": {"type": "number", "minimum": 0, "maximum": 1, "default": 0},
+        "feel": {"type": "string", "description": "The four current Feels are calm, natural (default), dance and anime. Legacy names are accepted. Explicit values override Feel. Only the values are saved."},
+        "thighs": {"type": "boolean", "default": false},
+        "belly": {"type": "boolean", "default": false},
+        "belly_shape": {"enum": ["flat", "normal", "round"], "default": "normal"},
+        "support": {"enum": ["none", "leggings", "jeans"], "default": "none", "description": "Legacy input. Butt always uses Nothing tight."},
+        "softness": {"type": "number", "minimum": 0.2, "maximum": 5, "default": 1},
+        "strength": {"type": "number", "minimum": 0, "maximum": 5, "default": 1},
+        "dial": {"type": "boolean", "default": true}
       }
     },
     "recipe": {
@@ -36,6 +60,7 @@
     "options": {
       "type": "object", "additionalProperties": false,
       "properties": {
+        "light": {"type": "boolean", "default": false, "description": "Use What is worn and omit hand reactions, Dials and automatic outfit support on the build copy. Left out = keep the saved setting."},
         "in_game_dial": {"type": "boolean", "default": true, "description": "A dial in the avatar's menu. Costs 8 synced bits."},
         "softness_dial": {"type": "boolean", "default": false, "description": "A second dial, 8 more bits."},
         "touch": {"type": "boolean", "default": true, "description": "Hands can push the chest."},
@@ -68,7 +93,7 @@
     },
     "settings": {
       "type": "object", "required": ["recipe", "options"],
-      "properties": {"adult_confirmed": {"type": "boolean"}, "recipe": {"$ref": "#/$defs/recipe"}, "options": {"$ref": "#/$defs/options"}, "extra_bones": {"type": "integer"}}
+      "properties": {"adult_confirmed": {"type": "boolean"}, "recipe": {"$ref": "#/$defs/recipe"}, "options": {"$ref": "#/$defs/options"}, "extra_bones": {"type": "integer"}, "butt": {"$ref": "#/$defs/butt"}}
     },
     "chest": {
       "type": "object", "required": ["rig", "body_height_m", "layout", "left_bone", "right_bone", "chest_bone", "physbones_replaced"],
@@ -105,6 +130,10 @@
         "uses": {"type": "object", "properties": {"size_ml": {"type": "number"}, "size_basis": {"enum": ["fitted", "between", "extended", "guess"], "description": "How sure the settings for this size are."}, "between_sizes_ml": {"type": "array", "items": {"type": "number"}}, "support": {"type": "string"}, "softness": {"type": "number"}, "text": {"type": "string"}, "body_height_m": {"type": "number"}, "body_height_from": {"enum": ["view_position", "you"]}, "size_on_this_body_ml": {"type": "number"}}, "description": "The tested settings that are really used, the body height they are scaled to, and where that height came from."},
         "on_upload": {"type": "object", "required": ["adds_constraints", "adds_physbones", "removes_physbones", "adds_contacts", "adds_synced_bits", "adds_menu_entry"], "properties": {"moves_to_more_page": {"type": ["string", "null"], "description": "The first page of the avatar's menu is full, so its last entry moves to a new page called More, together with ours."}}, "description": "What happens on the copy that VRChat uploads. The avatar in the scene keeps its PhysBones."},
         "cost": {"type": "object", "required": ["constraints_before", "constraints_after", "physbones_before", "physbones_after", "contacts_before", "contacts_after", "synced_bits_before", "synced_bits_after", "synced_bits_max", "rank_pc_before", "rank_pc_after", "rank_android_before", "rank_android_after"]},
+        "butt_depth": {"type": "object", "required": ["requested_mm", "used_mm", "clamped"], "properties": {"requested_mm": {"type": "number"}, "used_mm": {"type": "number"}, "clamped": {"type": "boolean"}}, "description": "Projection selected for the Butt motion table."},
+        "butt_motion_scale": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Motion reduction for deep shapes at the normal setting."},
+        "butt_skin_share": {"type": "object", "required": ["left", "right"], "properties": {"left": {"$ref": "#/$defs/buttSkinSide"}, "right": {"$ref": "#/$defs/buttSkinSide"}}, "description": "Per-side rear skin share and build compensation."},
+        "butt_measured": {"type": "object", "properties": {"depth_mm": {"type": "number"}, "size_ml": {"type": "number"}, "size_rough": {"type": "boolean"}}, "description": "Butt Size measured on a 1.70 m body."},
         "trial_build_ok": {"type": "boolean", "description": "verify: the throwaway copy was built and looks right."},
         "build_log": {"type": "string", "description": "verify: a text file about this build, seen from the project folder. Send it when you ask for help. Uploads and Play mode write the same file."}
       }

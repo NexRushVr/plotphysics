@@ -15,32 +15,45 @@ namespace NexRush.PlotPhysics
         class Role { public int side = -1; public bool trunk; public byte limb; }    // side: 0 left breast, 1 right
 
         public ChestBody body; public string[] names; public int[] part;             // names of the meshes, and per point which one it came from
+        public int[] weightedBones;
+        public bool HipSidesSwapped { get; private set; }
+        Transform[] hipThighs;
         public GhostPlace place; double eyes, share;                                 // height of the eyes, and at which part of the body height eyes sit. share 0 = unknown
 
-        readonly Skeleton k; readonly Dictionary<Transform, HumanBodyBones> human = new Dictionary<Transform, HumanBodyBones>(); readonly Dictionary<HumanBodyBones, Transform> bone = new Dictionary<HumanBodyBones, Transform>();
+        readonly Skeleton k; readonly bool hips; readonly Dictionary<Transform, HumanBodyBones> human = new Dictionary<Transform, HumanBodyBones>(); readonly Dictionary<HumanBodyBones, Transform> bone = new Dictionary<HumanBodyBones, Transform>();
         readonly Dictionary<Transform, Role> roles = new Dictionary<Transform, Role>(); readonly Dictionary<string, Role> byName = new Dictionary<string, Role>(); readonly Dictionary<Transform, Matrix4x4> rest = new Dictionary<Transform, Matrix4x4>();
         static readonly Role None = new Role();
 
-        public BodyReader(Skeleton skeleton) { k = skeleton; }
+        public BodyReader(Skeleton skeleton, bool hips = false) { k = skeleton; this.hips = hips; }
 
         /// <summary>False if no visible mesh follows the breast bones.</summary>
         public bool Read()
         {
             Roles(); var parts = Parts(); if (parts.Count == 0) return false;
+            if (hips)
+            {
+                var bones = k.chest.GetComponentsInChildren<Transform>(true);
+                var l = bone.TryGetValue(HumanBodyBones.LeftUpperLeg, out var leftThigh) ? leftThigh : ButtRig.FindUpperLeg(bones, "l|left");
+                var r = bone.TryGetValue(HumanBodyBones.RightUpperLeg, out var rightThigh) ? rightThigh : ButtRig.FindUpperLeg(bones, "r|right");
+                if (l && r) hipThighs = new[] { l, r };
+            }
             var main = parts.OrderByDescending(p => p.trunk).First(); Rest(parts, main);
 
             // points and weights
             int n = parts.Sum(p => p.w.Length); var b = body = new ChestBody { p = new double[3 * n], left = new float[n], right = new float[n], torso = new float[n], limbs = new byte[n] }; var tri = new List<int>(); part = new int[n]; if (parts.Any(Set)) b.still = new double[3 * n]; names = parts.Select(p => p.r.name).ToArray();
+            if (hips) weightedBones = new int[parts.Count];
             int o = 0; for (int q = 0; q < parts.Count; q++)
             {
                 var p = parts[q]; var v = Shape(p); var v0 = b.still == null ? null : Set(p) ? p.mesh.vertices : v; var m = new Matrix4x4[p.binds.Length]; var role = new Role[p.binds.Length];
                 for (int i = 0; i < m.Length; i++) { bool known = i < p.bones.Length && p.bones[i]; m[i] = known ? rest[p.bones[i]] * p.binds[i] : Matrix4x4.identity; role[i] = known ? RoleOf(p.bones[i]) : None; }
+                var used = hips ? new bool[m.Length] : null;
                 for (int i = 0; i < v.Length; i++)
                 {
                     var w = p.w[i]; float sum = w.weight0 + w.weight1 + w.weight2 + w.weight3; if (sum < 1e-6f) sum = 1; Vector3 at = Vector3.zero, at0 = Vector3.zero; int g = o + i; part[g] = q; float l0 = 0, l1 = 0, l2 = 0, l3 = 0, l4 = 0, l5 = 0;
                     for (int e = 0; e < 4; e++)
                     {
                         float f = (e == 0 ? w.weight0 : e == 1 ? w.weight1 : e == 2 ? w.weight2 : w.weight3) / sum; int j = e == 0 ? w.boneIndex0 : e == 1 ? w.boneIndex1 : e == 2 ? w.boneIndex2 : w.boneIndex3; if (f <= 0 || j >= m.Length) continue;
+                        if (used != null && f > .01f) used[j] = true;
                         at += f * m[j].MultiplyPoint3x4(v[i]); if (v0 != null) at0 += f * m[j].MultiplyPoint3x4(v0[i]); var r = role[j]; if (r.side == 0) b.left[g] += f; else if (r.side == 1) b.right[g] += f; if (r.trunk) b.torso[g] += f;
                         if ((r.limb & 1) != 0) l0 += f; if ((r.limb & 2) != 0) l1 += f; if ((r.limb & 4) != 0) l2 += f; if ((r.limb & 8) != 0) l3 += f; if ((r.limb & 16) != 0) l4 += f; if ((r.limb & 32) != 0) l5 += f;
                     }
@@ -48,10 +61,39 @@ namespace NexRush.PlotPhysics
                     b.p[3 * g] = at.x; b.p[3 * g + 1] = at.y; b.p[3 * g + 2] = at.z; if (v0 != null) { b.still[3 * g] = at0.x; b.still[3 * g + 1] = at0.y; b.still[3 * g + 2] = at0.z; }
                 }
                 for (int s = 0; s < p.mesh.subMeshCount; s++) if (p.mesh.GetTopology(s) == MeshTopology.Triangles) foreach (int i in p.mesh.GetTriangles(s)) tri.Add(o + i);
+                if (used != null) weightedBones[q] = used.Count(on => on);
                 o += v.Length;
             }
-            b.t = tri.ToArray(); if (!b.left.Any(w => w > 0.3f) || !b.right.Any(w => w > 0.3f)) return false;
+            b.t = tri.ToArray();
+            float minimum = hips ? .08f : .3f;
+            bool left = b.left.Any(w => w > minimum), right = b.right.Any(w => w > minimum);
+            if (hips ? !left && !right : !left || !right) return false;
+            if (hips && left && right && hipThighs != null) CorrectHipSides();
             Turn(main); return true;
+        }
+
+        void CorrectHipSides()
+        {
+            var leftThigh = (Vector3)rest[hipThighs[0]].GetColumn(3);
+            var rightThigh = (Vector3)rest[hipThighs[1]].GetColumn(3);
+            var across = rightThigh - leftThigh;
+            if (across.sqrMagnitude < 1e-10f) return;
+            var mid = (leftThigh + rightThigh) * .5f;
+            var axis = across.normalized;
+            double left = 0, right = 0;
+            float leftWeight = 0, rightWeight = 0;
+            for (int i = 0; i < body.left.Length; i++)
+            {
+                var point = new Vector3((float)body.p[3 * i], (float)body.p[3 * i + 1], (float)body.p[3 * i + 2]);
+                float x = Vector3.Dot(point - mid, axis);
+                left += x * body.left[i];
+                right += x * body.right[i];
+                leftWeight += body.left[i];
+                rightWeight += body.right[i];
+            }
+            float margin = .08f * across.magnitude;
+            HipSidesSwapped = left / leftWeight > margin && right / rightWeight < -margin;
+            if (HipSidesSwapped) (body.left, body.right) = (body.right, body.left);
         }
 
         // ---- which bone is what
@@ -66,7 +108,7 @@ namespace NexRush.PlotPhysics
                 if (a.isActiveAndEnabled) for (int i = 0; i < (int)HumanBodyBones.LastBone; i++) { var t = a.GetBoneTransform((HumanBodyBones)i); if (t) bone[(HumanBodyBones)i] = t; }
             }
             foreach (var h in bone) human[h.Value] = h.Key;
-            for (int i = 0; i < 2; i++) foreach (var x in k.outputs[i].Select(q => q.bone).Concat(new[] { k.main[i] })) foreach (var t in x.GetComponentsInChildren<Transform>(true)) roles[t] = new Role { side = i, trunk = true };
+            for (int i = 0; i < 2; i++) foreach (var x in k.outputs[i].Where(q => !hips || q.Part(Support.None) > .99f).Select(q => q.bone).Concat(new[] { k.main[i] })) foreach (var t in x.GetComponentsInChildren<Transform>(true)) roles[t] = new Role { side = i, trunk = true };
             foreach (var h in human) if (!roles.ContainsKey(h.Key)) roles[h.Key] = Of(h.Value);
             if (human.Count == 0) { roles[k.chest] = new Role { trunk = true }; foreach (Transform c in k.chest) if (!roles.ContainsKey(c) && !k.main.Any(m => m.IsChildOf(c))) roles[c] = None; for (var t = k.chest.parent; t && t != k.root; t = t.parent) roles[t] = new Role { trunk = true }; }
             foreach (var r in roles) if (!byName.ContainsKey(r.Key.name)) byName[r.Key.name] = r.Value;
@@ -92,7 +134,7 @@ namespace NexRush.PlotPhysics
             var l = new List<Part>();
             foreach (var r in k.root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (!r.enabled || !r.sharedMesh || !Visible(r.transform)) continue; var p = new Part { r = r, mesh = r.sharedMesh, bones = r.bones, binds = r.sharedMesh.bindposes, w = r.sharedMesh.boneWeights }; if (p.w.Length != p.mesh.vertexCount || p.binds.Length == 0) continue;
+                if (!r.enabled || !r.sharedMesh || (hips && !r.sharedMesh.isReadable) || !Visible(r.transform)) continue; var p = new Part { r = r, mesh = r.sharedMesh, bones = r.bones, binds = r.sharedMesh.bindposes, w = r.sharedMesh.boneWeights }; if (p.w.Length != p.mesh.vertexCount || p.binds.Length == 0) continue;
                 for (int i = 0; i < p.bones.Length && i < p.binds.Length; i++) if (p.bones[i] && !p.at.ContainsKey(p.bones[i])) p.at[p.bones[i]] = i;
                 var use = p.bones.Select(b => b ? RoleOf(b) : None).ToArray(); bool any = false; foreach (var w in p.w) if (w.boneIndex0 < use.Length) { var u = use[w.boneIndex0]; if (u.trunk) p.trunk++; any |= u.trunk || u.limb != 0; } if (any) l.Add(p);
             }
@@ -127,7 +169,7 @@ namespace NexRush.PlotPhysics
         /// <summary>Where every bone is in the pose the meshes were made in, in the space of the main mesh. Position and size relative to the bone above are the present ones.</summary>
         void Rest(List<Part> parts, Part main)
         {
-            var order = parts.OrderBy(p => p == main ? 0 : 1).ToList(); var need = new HashSet<Transform>(parts.SelectMany(p => p.at.Keys)); need.Add(k.chest); foreach (var m in k.main) need.Add(m); foreach (var t in human.Keys) need.Add(t);
+            var order = parts.OrderBy(p => p == main ? 0 : 1).ToList(); var need = new HashSet<Transform>(parts.SelectMany(p => p.at.Keys)); need.Add(k.chest); foreach (var m in k.main) need.Add(m); foreach (var t in human.Keys) need.Add(t); if (hipThighs != null) need.UnionWith(hipThighs);
             var first = main.at.Keys.OrderBy(Depth).First(); rest[first] = Inverse(main.binds[main.at[first]]);
             foreach (var b in need.OrderBy(Depth))
             {
@@ -146,14 +188,14 @@ namespace NexRush.PlotPhysics
             Func<Transform, Vector3> at = t => rest[t].GetColumn(3); Transform get(HumanBodyBones h) { Transform t; return bone.TryGetValue(h, out t) ? t : null; }
             // right: from the left limbs to the right ones. The breast bones decide the sign
             var pairs = new List<Transform[]>(); foreach (var q in new[] { new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg }, new[] { HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm }, new[] { HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder } }) if (get(q[0]) && get(q[1])) pairs.Add(new[] { get(q[0]), get(q[1]) });
-            var breasts = at(k.main[1]) - at(k.main[0]); if (pairs.Count == 0) pairs.Add(k.main); var right = Vector3.zero; foreach (var q in pairs) right += (at(q[1]) - at(q[0])).normalized; if (Vector3.Dot(right, breasts) < 0) right = -right; right.Normalize();
-            var hips = get(HumanBodyBones.Hips); var head = get(HumanBodyBones.Neck) ?? get(HumanBodyBones.Head) ?? k.chest; var first = main.at.Keys.OrderBy(Depth).First();
-            var low = hips ? hips : first; var up = head != low && head.IsChildOf(low) ? at(head) - at(low) : (Vector3)(rest[first] * (first.worldToLocalMatrix * (Vector4)k.root.up)); up = (up - Vector3.Dot(up, right) * right).normalized;
+            var breasts = at(k.main[1]) - at(k.main[0]); if (HipSidesSwapped) { breasts = -breasts; pairs.Clear(); pairs.Add(hipThighs); } else if (pairs.Count == 0) pairs.Add(k.main); var right = Vector3.zero; foreach (var q in pairs) right += (at(q[1]) - at(q[0])).normalized; if (Vector3.Dot(right, breasts) < 0) right = -right; right.Normalize();
+            var pelvis = get(HumanBodyBones.Hips); var head = get(HumanBodyBones.Neck) ?? get(HumanBodyBones.Head) ?? k.chest; var first = main.at.Keys.OrderBy(Depth).First();
+            var low = pelvis ? pelvis : first; var up = head != low && head.IsChildOf(low) ? at(head) - at(low) : (Vector3)(rest[first] * (first.worldToLocalMatrix * (Vector4)k.root.up)); up = (up - Vector3.Dot(up, right) * right).normalized;
             Vector3 r2 = Axis(right), u2 = Axis(up); if (Vector3.Dot(r2, right) > 0.94f && Vector3.Dot(u2, up) > 0.9f && Mathf.Abs(Vector3.Dot(r2, u2)) < 0.1f) { right = r2; up = u2; }   // spines lean a little; the mesh itself stands straight
             var forward = Vector3.Cross(right, up); var b = body; int n = b.left.Length; Vector3 breast = Vector3.zero, trunk = Vector3.zero; float nb = 0, nt = 0, lo = float.MaxValue, hi = float.MinValue; Func<int, Vector3> P = i => new Vector3((float)b.p[3 * i], (float)b.p[3 * i + 1], (float)b.p[3 * i + 2]);
-            for (int i = 0; i < n; i++) if (b.left[i] + b.right[i] > 0.3f) { var q = P(i); breast += q; nb++; float h = Vector3.Dot(q, up); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
+            for (int i = 0; i < n; i++) if (b.left[i] + b.right[i] > (hips ? .08f : .3f)) { var q = P(i); breast += q; nb++; float h = Vector3.Dot(q, up); lo = Mathf.Min(lo, h); hi = Mathf.Max(hi, h); }
             for (int i = 0; i < n; i++) if (b.torso[i] > 0.5f && b.left[i] + b.right[i] < 0.3f) { var q = P(i); float h = Vector3.Dot(q, up); if (h > lo && h < hi) { trunk += q; nt++; } }
-            if (nt > 0 && Vector3.Dot(breast / nb - trunk / nt, forward) < 0) forward = -forward;   // a mirrored mesh
+            if (hips || nt > 0 && Vector3.Dot(breast / nb - trunk / nt, forward) < 0) forward = -forward;   // a mirrored mesh
             float mid = pairs.Average(q => Vector3.Dot(at(q[0]) + at(q[1]), right) / 2), metres = Size(first.localToWorldMatrix) / Size(rest[first]), s = metres / k.Scale;
             for (int i = 0; i < n; i++) { var q = P(i); float y = Vector3.Dot(q, up); b.p[3 * i] = -(Vector3.Dot(q, right) - mid) * s; b.p[3 * i + 1] = y * s; b.p[3 * i + 2] = Vector3.Dot(q, forward) * s; }
             if (b.still != null) for (int i = 0; i < n; i++) { var q = new Vector3((float)b.still[3 * i], (float)b.still[3 * i + 1], (float)b.still[3 * i + 2]); b.still[3 * i] = -(Vector3.Dot(q, right) - mid) * s; b.still[3 * i + 1] = Vector3.Dot(q, up) * s; b.still[3 * i + 2] = Vector3.Dot(q, forward) * s; }

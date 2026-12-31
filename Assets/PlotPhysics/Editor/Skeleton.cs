@@ -92,7 +92,7 @@ namespace NexRush.PlotPhysics
             return k;
         }
 
-        public IEnumerable<Transform> Driven() { return outputs.SelectMany(o => o.Select(x => x.bone)); }
+        public IEnumerable<Transform> Driven() { return outputs.SelectMany(o => o.Select(x => x.bone)).Concat(hipCentre); }
 
         /// <summary>Humanoid bones by role. Falls back to the names stored in the model when the Animator is asleep.</summary>
         static Dictionary<HumanBodyBones, Transform> Human(Transform root)
@@ -110,12 +110,12 @@ namespace NexRush.PlotPhysics
         }
 
         // ---- what is not the chest ----
-        Transform neck, spine, hips; Vector3 front; readonly List<Transform> away = new List<Transform>(), shoulders = new List<Transform>(), ends = new List<Transform>();      // ends: hands and feet
+        Transform neck, spine, butt; Vector3 front; readonly List<Transform> away = new List<Transform>(), shoulders = new List<Transform>(), ends = new List<Transform>();      // ends: hands and feet
         static readonly Regex NeckName = new Regex("(^|[^a-z])(neck|head)([^a-z]|$)|首|頭", RegexOptions.IgnoreCase);
         /// <summary>Notes the parts of the body that never carry a breast bone. Without a Humanoid rig only a bone named neck or head is known, and no heights are compared.</summary>
         void Around(Dictionary<HumanBodyBones, Transform> human)
         {
-            Func<HumanBodyBones, Transform> of = b => { Transform t; return human.TryGetValue(b, out t) ? t : null; }; hips = of(HumanBodyBones.Hips); spine = of(HumanBodyBones.Spine); neck = of(HumanBodyBones.Neck) ? of(HumanBodyBones.Neck) : of(HumanBodyBones.Head);
+            Func<HumanBodyBones, Transform> of = b => { Transform t; return human.TryGetValue(b, out t) ? t : null; }; butt = of(HumanBodyBones.Hips); spine = of(HumanBodyBones.Spine); neck = of(HumanBodyBones.Neck) ? of(HumanBodyBones.Neck) : of(HumanBodyBones.Head);
             foreach (var b in new[] { neck, of(HumanBodyBones.Head), of(HumanBodyBones.LeftUpperArm), of(HumanBodyBones.RightUpperArm) }) if (b) away.Add(b); foreach (var b in new[] { of(HumanBodyBones.LeftShoulder), of(HumanBodyBones.RightShoulder) }) if (b) shoulders.Add(b); foreach (var b in new[] { of(HumanBodyBones.LeftHand), of(HumanBodyBones.RightHand), of(HumanBodyBones.LeftFoot), of(HumanBodyBones.RightFoot) }) if (b) ends.Add(b);
             Transform l = of(HumanBodyBones.LeftUpperArm), r = of(HumanBodyBones.RightUpperArm); front = l && r && neck && spine ? Vector3.Cross(r.position - l.position, neck.position - spine.position).normalized : root.rotation * Vector3.forward;
             if (human.Count == 0) away.AddRange(root.GetComponentsInChildren<Transform>(true).Where(t => t != root && NeckName.IsMatch(t.name) && !Breast.IsMatch(t.name)));
@@ -128,7 +128,7 @@ namespace NexRush.PlotPhysics
         /// <summary>Certainly not a breast bone. Then nothing is built, because the wrong part of the avatar would swing. Needs chest and skin.</summary>
         bool OffChest(Transform b)
         {
-            if (Elsewhere(b) || neck && spine && hips && Above(b.position, hips) <= 0) return true; int i = Array.IndexOf(main, b); if (i < 0) return false;
+            if (Elsewhere(b) || neck && spine && butt && Above(b.position, butt) <= 0) return true; int i = Array.IndexOf(main, b); if (i < 0) return false;
             var tip = Tip(i); return OverNeck(b.position) && OverNeck(tip) || Vector3.Dot(tip - chest.position, front) <= 0;      // wings and backpacks sit behind the chest bone
         }
 
@@ -226,8 +226,17 @@ namespace NexRush.PlotPhysics
         /// The tip of one breast (0 = left). An end bone counts if it agrees with the skin to about 3 cm. If there is none, or it sits somewhere else, the frontmost skin of the
         /// body decides, never clothes in front of it. Only without readable skin the bones are all there is.
         /// </summary>
+        internal Func<int, Vector3> tipOverride;
+        internal Transform[] upperLegs;
+        internal readonly List<Transform> hipCentre = new List<Transform>();
+        internal readonly Dictionary<Transform, Transform> hipStableParents = new Dictionary<Transform, Transform>();
+        internal readonly Dictionary<Transform, Vector2> hipDipShares = new Dictionary<Transform, Vector2>();
+        internal bool hipAdjacentTransferCapped;
+        internal ButtRig.SkinTransfer hipSkin;
+        internal readonly List<Output> hipThigh = new List<Output>();
         public Vector3 Tip(int side)
         {
+            if (tipOverride != null) return tipOverride(side);
             var chain = Chain(main[side]); var last = chain.Last(); bool leaf = !Marker(last); Vector3 front; BoneWeight[] near;
             if (!Front(main[side], out front, out near)) return leaf ? Ahead(last) : EndOf(main[side]);
             return !leaf && (last.position - front).magnitude < 0.03f * Scale ? last.position : front;

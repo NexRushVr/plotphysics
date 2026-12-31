@@ -23,6 +23,7 @@ namespace NexRush.PlotPhysics
             Number("recipe", "strength", 1, 0, 5, c => c.strength, (c, v) => c.strength = v),
             Number("recipe", "side_scale", 1, 0, 5, c => c.sideScale, (c, v) => c.sideScale = v),
             Number("recipe", "forward_scale", 1, 0, 5, c => c.forwardScale, (c, v) => c.forwardScale = v),
+            new Setting { group = "options", key = "light", normal = false, keep = true, get = c => c.light, set = (c, v) => c.light = (bool)v },
             Switch("in_game_dial", true, c => c.slider, (c, v) => c.slider = v),
             Switch("softness_dial", false, c => c.softnessDial, (c, v) => c.softnessDial = v),
             Switch("touch", true, c => c.touch, (c, v) => c.touch = v),
@@ -57,8 +58,9 @@ namespace NexRush.PlotPhysics
     /// <summary>The input of a command after checking. Anything unknown is refused, so a typing error cannot pass unnoticed.</summary>
     internal class Request
     {
+        public ButtSettings butt; public bool hasButt;
         public ShareLink share; public string avatar, finishedFolder; public bool adult, save, saveAnyway, hasRecipe, hasOptions; public readonly Dictionary<string, object> values = new Dictionary<string, object>();   // every setting, missing ones at their normal value. Null = leave it as it is
-        static readonly string[] Top = { "schema", "avatar", "adult_confirmed", "recipe", "options", "save_scene", "save_with_missing_parts", "finished_folder", "share_link" };
+        static readonly string[] Top = { "schema", "avatar", "adult_confirmed", "recipe", "options", "save_scene", "save_with_missing_parts", "finished_folder", "share_link", "butt", "hips" };
 
         public static Request Read(string json)
         {
@@ -83,6 +85,10 @@ namespace NexRush.PlotPhysics
                 Keys(recipe, new[] { "recipe" }.Concat(Setting.All.Where(s => s.group == "recipe").Select(s => s.key)).ToArray()); var v = Typed<double>(recipe, "recipe", "the number 1"); if (v != null && (double)v != 1) throw new Problem("recipe_newer");
                 r.Take(recipe, "recipe"); var missing = Setting.All.Where(s => s.required && recipe[s.key] == null).Select(s => s.key).ToArray(); if (missing.Length > 0) throw new Problem("recipe_incomplete", missing);
             }
+            string buttKey = o.Has("butt") ? "butt" : "hips";
+            r.hasButt = o.Has(buttKey);
+            r.butt = ButtSettings.Read((JsonObject)Typed<JsonObject>(o, buttKey, "an object in { } or null"));
+            if (r.hasButt) foreach (var s in Setting.All) if (s.group == "recipe" ? !r.hasRecipe : !r.hasOptions) r.values[s.key] = null;
             if (options != null) { Keys(options, Setting.All.Where(s => s.group == "options").Select(s => s.key).ToArray()); r.Take(options, "options"); }
             return r;
         }

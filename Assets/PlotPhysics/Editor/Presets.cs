@@ -8,9 +8,9 @@ namespace NexRush.PlotPhysics
 {
     // The file format: see tools/make_presets.py in the repository. Matrices are row by row, in body axes: x = left, y = up, z = forward.
     [Serializable] internal class PresetFile { public int version; public float body_height_m, lever_m, arm_slow_s, arm_smooth_s; public string source; public PresetCase[] cases; }
-    [Serializable] internal class PresetCase { public float size_ml; public string support, basis; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
-    [Serializable] internal class PresetBone { public float[] root, direction, limit_rotation; public float length, pull, spring, angle, stretch, squish; }
-    [Serializable] internal class PresetReadout { public float softness, smoothing_s; public float[] bone, upright, arm; }      // smoothing_s: the softer the chest, the later it follows. A time constant in seconds, 0 = none
+    [Serializable] internal class PresetCase { public float size_ml, upper_leg_weight; public string support, basis; public float[] tip; public PresetBone bone; public PresetReadout[] readouts; }
+    [Serializable] internal class PresetBone { public float[] root, direction, limit_rotation; public float length, pull, spring, angle, stretch, squish, yaw_deg, side_smoothing_s; }
+    [Serializable] internal class PresetReadout { public float softness, smoothing_s, right_delay_s, fore, fore_deg, fold_y, fold_z, aim_m, quiet_m, aim_gain, quiet_gain, right_gain; public float[] bone, upright, arm; }      // smoothing_s: the softer the chest, the later it follows. A time constant in seconds, 0 = none
 
     // live-smooth.json and live.json: one hidden bone per size that serves every support. A support is a set of weights for the same readers. Flat arrays, see tools/make_live.py in the repository.
     [Serializable] internal class LiveFile { public int version; public float[] softness; public LiveSize[] sizes; }
@@ -44,10 +44,27 @@ namespace NexRush.PlotPhysics
     {
         public PresetFile file; public float[] tip; public PresetBone bone;
         public PresetReadout normal, soft, firm;                                     // as asked, softest and firmest in the file; all three read the same hidden bone
-        public float softness, firmest, softest; public bool clamped; public string text;
+        public float softness, firmest, softest, upperLegWeight, hipBranchOffset;
+        public bool clamped, independentButt; public string text;
+        public float requestedHipDepth, usedHipDepth, hipMotionScale = 1;
         /// <summary>Where the chosen softness sits between firmest (0) and softest (1).</summary>
         public float SoftnessDial { get { return softest > firmest ? (softness - firmest) / (softest - firmest) : 0; } }
     }
+
+    [Serializable] internal class ChestDepth
+    {
+        [Serializable] internal class Row { public float size_ml; public float[] fixed_gain, live_gain; }
+        public int version;
+        public float length, angle, pull, spring, tilt, smoothing_s;
+        public Row[] sizes;
+        [NonSerialized] public float[] gain;
+        public float At(Support support, float soft)
+        {
+            int i = 3 * (int)support + (soft < 1.5f ? 0 : 1);
+            return Mathf.Lerp(gain[i], gain[i+1], (soft - 1) * 2 - i % 3);
+        }
+    }
+
 
     internal static class Presets
     {
@@ -66,6 +83,26 @@ namespace NexRush.PlotPhysics
             if (!text) throw new BuildError("A settings file of " + ToolInfo.Name + " is missing. Reinstall it.", "install_broken");
             try { return JsonUtility.FromJson<T>(text.text); } catch (ArgumentException) { return null; }
         }
+
+        public static ChestDepth Depth(float ml, bool live)
+        {
+            var d = Read<ChestDepth>("f18067584d564af5a9588f3910deec8f");
+            bool Bad(float[] a) => a == null || a.Length != 15 || a.Any(v => !(v > 0 && v < 20));
+            if (d == null || d.version != 1 || d.sizes == null || d.sizes.Length == 0 ||
+                !(d.length > 0 && d.angle > 0 && d.tilt > 0 && d.tilt < 1 && d.pull > 0 && d.spring > 0) ||
+                d.sizes.Any(r => r == null || !(r.size_ml > 0) || Bad(r.fixed_gain) || Bad(r.live_gain)))
+                throw new BuildError("The chest depth settings cannot be read. Reinstall " + ToolInfo.Name + ".", "install_broken");
+            var rows = d.sizes.OrderBy(r => r.size_ml).ToArray();
+            float v = Mathf.Clamp(ml, rows.First().size_ml, rows.Last().size_ml);
+            var a = rows.Last(r => r.size_ml <= v);
+            var b = rows.First(r => r.size_ml >= v);
+            if (v / a.size_ml < 1.001f) b = a;
+            else if (b.size_ml / v < 1.001f) a = b;
+            double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
+            d.gain = live ? Mix(a.live_gain, b.live_gain, t) : Mix(a.fixed_gain, b.fixed_gain, t);
+            return d;
+        }
+
 
         public static BoneRule Bones()
         {
@@ -104,12 +141,17 @@ namespace NexRush.PlotPhysics
         /// </summary>
         public static PresetChoice Pick(float sizeMl, Support support, float softness, float damping = 1)
         {
-            var f = Load(); var row = f.cases.Where(c => c.support == Keys[(int)support]).OrderBy(c => c.size_ml).ToArray();
+            return Pick(Load(), sizeMl, support, softness, damping);
+        }
+
+        internal static PresetChoice Pick(PresetFile f, float sizeMl, Support support, float softness, float damping = 1, string supportKey = null)
+        {
+            var row = f.cases.Where(c => c.support == (supportKey ?? Keys[(int)support])).OrderBy(c => c.size_ml).ToArray();
             if (row.Length == 0) throw new BuildError("The preset file has nothing for \"" + Label(support) + "\". Choose another support.", "support_not_available", Label(support));
             float v = Mathf.Clamp(sizeMl, row[0].size_ml, row[row.Length - 1].size_ml); var a = row.Last(c => c.size_ml <= v); var b = row.First(c => c.size_ml >= v);
             if (v / a.size_ml < 1.001f) b = a; else if (b.size_ml / v < 1.001f) a = b;                                             // 635 means the 635.07 entry
             double t = a == b ? 0 : Math.Log((double)v / a.size_ml) / Math.Log((double)b.size_ml / a.size_ml);
-            var r = new PresetChoice { file = f, tip = Mix(a.tip, b.tip, t), firmest = a.readouts.Min(x => x.softness), softest = a.readouts.Max(x => x.softness) };
+            var r = new PresetChoice { file = f, tip = Mix(a.tip, b.tip, t), upperLegWeight = Mix(a.upper_leg_weight, b.upper_leg_weight, t), firmest = a.readouts.Min(x => x.softness), softest = a.readouts.Max(x => x.softness) };
             r.bone = Mix(a.bone, b.bone, t);
             r.softness = Mathf.Clamp(softness, r.firmest, r.softest);
             Func<float, PresetReadout> at = s => Mix(At(a, s), At(b, s), t); r.normal = at(r.softness); r.soft = at(r.softest); r.firm = at(r.firmest);
@@ -131,10 +173,10 @@ namespace NexRush.PlotPhysics
             return new LiveChoice { bone = Mix(a.bone, b.bone, t), steps = f.softness, boneShapes = cut(Mix(a.shapes_bone, b.shapes_bone, t), 9), uprightShapes = cut(Mix(a.shapes_upright, b.shapes_upright, t), 9), armShape = Mix(a.shapes_arm, b.shapes_arm, t), weights = Mix(a.weights, b.weights, t), smoothing = RigBuilder.CanSmooth ? Mix(a.smoothing_s, b.smoothing_s, t) : null };
         }
 
-        static PresetBone Mix(PresetBone a, PresetBone b, double t)
+        internal static PresetBone Mix(PresetBone a, PresetBone b, double t)
         {
             var d = Mix(a.direction, b.direction, t); float n = Mathf.Sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); for (int i = 0; i < 3; i++) d[i] /= n;
-            return new PresetBone { root = Mix(a.root, b.root, t), direction = d, limit_rotation = Mix(a.limit_rotation, b.limit_rotation, t), length = Mix(a.length, b.length, t), pull = Mix(a.pull, b.pull, t), spring = Mix(a.spring, b.spring, t), angle = Mix(a.angle, b.angle, t), stretch = Mix(a.stretch, b.stretch, t), squish = Mix(a.squish, b.squish, t) };
+            return new PresetBone { root = Mix(a.root, b.root, t), direction = d, limit_rotation = Mix(a.limit_rotation, b.limit_rotation, t), length = Mix(a.length, b.length, t), pull = Mix(a.pull, b.pull, t), spring = Mix(a.spring, b.spring, t), angle = Mix(a.angle, b.angle, t), yaw_deg = Mix(a.yaw_deg, b.yaw_deg, t), side_smoothing_s = Mix(a.side_smoothing_s, b.side_smoothing_s, t), stretch = Mix(a.stretch, b.stretch, t), squish = Mix(a.squish, b.squish, t) };
         }
 
         static PresetReadout At(PresetCase c, float softness)
@@ -142,8 +184,8 @@ namespace NexRush.PlotPhysics
             var s = c.readouts.OrderBy(x => x.softness).ToArray(); var lo = s.LastOrDefault(x => x.softness <= softness) ?? s[0]; var hi = s.FirstOrDefault(x => x.softness >= softness) ?? s[s.Length - 1];
             return Mix(lo, hi, hi.softness > lo.softness ? ((double)softness - lo.softness) / ((double)hi.softness - lo.softness) : 0);
         }
-        static PresetReadout Mix(PresetReadout a, PresetReadout b, double t) { return new PresetReadout { softness = Mix(a.softness, b.softness, t), smoothing_s = Mix(a.smoothing_s, b.smoothing_s, t), bone = Mix(a.bone, b.bone, t), upright = Mix(a.upright, b.upright, t), arm = Mix(a.arm, b.arm, t) }; }
-        static float Mix(float a, float b, double t) { return (float)(a + (b - (double)a) * t); }
-        static float[] Mix(float[] a, float[] b, double t) { return a.Select((v, i) => Mix(v, b[i], t)).ToArray(); }
+        internal static PresetReadout Mix(PresetReadout a, PresetReadout b, double t) { return new PresetReadout { softness = Mix(a.softness, b.softness, t), smoothing_s = Mix(a.smoothing_s, b.smoothing_s, t), right_delay_s = Mix(a.right_delay_s, b.right_delay_s, t), fore = Mix(a.fore, b.fore, t), fore_deg = Mix(a.fore_deg, b.fore_deg, t), fold_y = Mix(a.fold_y, b.fold_y, t), fold_z = Mix(a.fold_z, b.fold_z, t), aim_m = Mix(a.aim_m, b.aim_m, t), quiet_m = Mix(a.quiet_m, b.quiet_m, t), aim_gain = Mix(a.aim_gain, b.aim_gain, t), quiet_gain = Mix(a.quiet_gain, b.quiet_gain, t), right_gain = Mix(a.right_gain, b.right_gain, t), bone = Mix(a.bone, b.bone, t), upright = Mix(a.upright, b.upright, t), arm = Mix(a.arm, b.arm, t) }; }
+        internal static float Mix(float a, float b, double t) { return (float)(a + (b - (double)a) * t); }
+        internal static float[] Mix(float[] a, float[] b, double t) { return a.Select((v, i) => Mix(v, b[i], t)).ToArray(); }
     }
 }

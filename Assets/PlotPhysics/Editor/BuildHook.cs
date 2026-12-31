@@ -73,8 +73,8 @@ namespace NexRush.PlotPhysics
         /// <summary>At the very end of an upload: false when another tool moves the same skin.</summary>
         public static bool TryLook(GameObject avatar)
         {
-            string why; try { why = LastLook.Trouble(avatar); } catch (Exception e) { BuildLog.Line("Last look", "failed, " + e.GetType().Name + ": " + e.Message); return true; } finally { LastLook.Forget(avatar); }   // a check that fails is no reason to stop somebody's upload
-            if (why == null) return true; var p = new Problem("other_breast_physics"); BuildLog.Line("Last look", why); BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " (" + why + ") " + BuildLog.Hint, avatar); Tell(avatar, p); if (!Application.isPlaying) { TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); } return false;
+            string why, hip = null, depth = null; try { hip = LastLook.ButtTrouble(avatar); depth = LastLook.ChestDepthTrouble(avatar); why = hip ?? depth ?? LastLook.Trouble(avatar); } catch (Exception e) { BuildLog.Line("Last look", "failed, " + e.GetType().Name + ": " + e.Message); return true; } finally { LastLook.Forget(avatar); }   // a check that fails is no reason to stop somebody's upload
+            if (why == null) return true; var p = new Problem(hip != null ? "butt_rig_changed" : depth != null ? "chest_rig_changed" : "other_breast_physics"); BuildLog.Line("Last look", why); BuildLog.Say(p); Debug.LogError("[" + ToolInfo.Name + "] " + avatar.name + ": " + p.Message + " " + p.Fix(false) + " (" + why + ") " + BuildLog.Hint, avatar); Tell(avatar, p); if (!Application.isPlaying) { TempFolder.DeleteAll(); WeightBuilder.DeleteAll(); } return false;
         }
         static void Tell(GameObject avatar, Problem why) { try { Stopped(avatar, why); } catch (Exception e) { Debug.LogException(e); } }
 
@@ -95,24 +95,78 @@ namespace NexRush.PlotPhysics
 
         static void Build(GameObject avatar, PlotPhysics s, string destination)
         {
+            var butt = avatar.GetComponent<PlotPhysicsButt>();
+            if (butt) { BuildWithButt(avatar, s, butt, destination); return; }
             var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); BuildLog.Line("Better weights", WeightBuilder.Said(avatar)); var k = BuildLog.Step("find the bones", () => Check(s) ?? Skeleton.Read(s)); BuildLog.Found(s, k);
             var choice = BuildLog.Step("pick the motion", () => Presets.Pick(s.sizeMl, s.support, s.softness, s.damping)); BuildLog.Line("Motion", choice.text);
             foreach (var p in Api.SizeNotes(s, choice).Concat(Api.AvatarNotes(s, k, d, t => Names.Path(t, avatar.transform)))) BuildLog.Say(p);
-            string full = s.slider ? Expressions.Full(s, d) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");
+            string full = Expressions.HasDial(s) ? Expressions.Full(s, d) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");
             if (k.Rivals != null) Debug.LogWarning("[" + ToolInfo.Name + "] " + avatar.name + ": " + k.Rivals, avatar);
             int bits = Expressions.Used(d), dials = Expressions.Bits(s); var before = BuildLog.Step("count and rank before", () => new Cost(avatar, bits));
-            LastLook.Before(avatar); var rig = new RigBuilder(k, s, choice); BuildLog.Step("build the rig", rig.Build);
+            LastLook.Before(avatar); var rig = new RigBuilder(k, s, choice); BuildLog.Step("build the rig", rig.Build); BuildLog.ChestRig(s, choice, rig);
             if (rig.drives.Count > 0) { BuildLog.Step("dial and clothes", () => Expressions.Add(s, choice.SoftnessDial, d, rig.drives, new TempFolder(destination))); BuildLog.Line("Write Defaults", Expressions.Counted); }
-            string line = "[" + ToolInfo.Name + "] " + avatar.name + ": " + (rig.live == null ? choice.text : choice.text.Replace(", " + Presets.Label(s.support), ", " + Presets.Label(s.support) + " when nothing linked is worn")) + " Moves " + k.main[0].name + " and " + k.main[1].name + ". Body height " + k.height.ToString("0.00") + " m. " + rig.constraints + " constraints.";
-            if (rig.live != null) line += " Support changes with " + Clothes.Used(s).Count + " garment(s).";
-            if (s.touch && k.ShortTouch != null) line += " " + k.ShortTouch;
+            bool switchesOutfits = rig.live != null && !s.light;
+            string line = "[" + ToolInfo.Name + "] " + avatar.name + ": " + (!switchesOutfits ? choice.text : choice.text.Replace(", " + Presets.Label(s.support), ", " + Presets.Label(s.support) + " when nothing linked is worn")) + " Moves " + k.main[0].name + " and " + k.main[1].name + ". Body height " + k.height.ToString("0.00") + " m. " + rig.constraints + " constraints.";
+            if (switchesOutfits) line += " Support changes with " + Clothes.Used(s).Count + " garment(s).";
+            if (s.touch && !s.light && k.ShortTouch != null) line += " " + k.ShortTouch;
             if (s.armSwing && !k.Arms) line += " " + k.NoArms;
             if (k.remove.Count > 0) line += " Took over from " + k.remove.Count + " PhysBone(s) on this copy.";
-            bool touch = s.touch, accepted = s.mobileLossAccepted; UnityEngine.Object.DestroyImmediate(s); var after = BuildLog.Step("count and rank after", () => new Cost(avatar, bits + dials));
+            bool touch = s.touch && !s.light, accepted = s.mobileLossAccepted; UnityEngine.Object.DestroyImmediate(s); var after = BuildLog.Step("count and rank after", () => new Cost(avatar, bits + dials));
             BuildLog.Line("Added", rig.constraints + " constraints, " + (after.physbones - before.physbones + k.remove.Count) + " PhysBones, " + (after.contacts - before.contacts) + " contacts, " + dials + " synced bits"); BuildLog.Line("Before > after", Cost.Text(before, after));
             var limits = Cost.MobileLimits(before, after, touch, accepted, true); if (limits != null && limits.code == "mobile_limits_build") throw limits;
             if (limits != null) BuildLog.Line("Note", "[" + limits.code + "] " + limits.Message);   // for PC nothing is lost, so this upload goes on
-            LastLook.Remember(avatar, k); if (choice.clamped) Debug.LogWarning(line, avatar); else Debug.Log(line, avatar);
+            LastLook.Remember(avatar, k, rig); if (choice.clamped) Debug.LogWarning(line, avatar); else Debug.Log(line, avatar);
+        }
+
+        static void BuildWithButt(GameObject avatar, PlotPhysics main, PlotPhysicsButt butt, string destination)
+        {
+            if (main.gameObject != avatar) throw new Problem("component_not_on_root");
+            if (FinishedCopy.IsMarked(avatar)) throw new Problem("finished_copy");
+            if (!main.adultConfirmed) throw new Problem("adult_not_confirmed");
+            CheckSdk();
+            var d = avatar.GetComponent<VRCAvatarDescriptor>();
+            if (!d) throw new Problem("component_not_on_root");
+            var hipBones = ButtRig.Read(main, d);
+            var hipChoice = ButtRig.Choice(butt);
+            ButtRig.CheckDial(butt, d);
+            var chest = butt.chest ? Check(main) ?? Skeleton.Read(main) : null;
+            int bits = Expressions.Used(d), addedBits = (chest == null ? 0 : Expressions.Bits(main)) + ButtRig.Bits(butt);
+            if (addedBits > 0 && bits + addedBits > VRC.SDK3.Avatars.ScriptableObjects.VRCExpressionParameters.MAX_PARAMETER_COST && !Expressions.CanCompress)
+                throw Problem.With("parameters_full", "Chest and " + SetupText.ButtEnglish + " together need " + addedBits + " synced bits.");
+            var before = new Cost(avatar, bits);
+            var assets = new TempFolder(destination);
+            LastLook.Before(avatar);
+            RigBuilder chestRig = null;
+            if (chest != null)
+            {
+                var choice = Presets.Pick(main.sizeMl, main.support, main.softness, main.damping);
+                var rig = new RigBuilder(chest, main, choice);
+                rig.Build();
+                BuildLog.ChestRig(main, choice, rig);
+                if (rig.drives.Count > 0) Expressions.Add(main, choice.SoftnessDial, d, rig.drives, assets);
+                chestRig = rig;
+            }
+            // A chest branch may already have excluded a shared ancestor. Read the hip replacements
+            // against the current hierarchy to avoid referring to a PhysBone already removed.
+            hipBones = ButtRig.Read(main, d);
+            var buttRig = ButtRig.Build(butt, hipBones, hipChoice);
+            BuildLog.LogButtRig(butt, hipChoice, hipBones.hipSkin, buttRig);
+            if (butt.support != ButtSupport.NothingTight) BuildLog.Say(new Problem("butt_support_ignored"));
+            if (ButtSettings.Effective(butt).FeelNote is Problem feelNote) BuildLog.Say(feelNote);
+            if (hipBones.hipAdjacentTransferCapped)
+                BuildLog.Line(SetupText.ButtEnglish + " skin share", "Thigh or hip dip compensation reached the 2.2 cap.");
+            if (buttRig.bellyResult != null) BuildLog.Line("Belly", buttRig.bellyResult);
+            if (ButtRig.HasDial(butt)) Expressions.AddButt(butt, d, buttRig, assets);
+            var after = new Cost(avatar, bits + addedBits);
+            var limit = Cost.MobileLimits(before, after, chest != null && main.touch && !main.light, main.mobileLossAccepted, true);
+            if (limit != null && limit.code == "mobile_limits_build") throw limit;
+            if (limit != null) BuildLog.Say(limit);
+            BuildLog.Line(SetupText.ButtEnglish, buttRig.constraints + " constraints, " + ButtRig.Bits(butt) + " synced bits");
+            BuildLog.Line("Before > after", Cost.Text(before, after));
+            if (chestRig != null) LastLook.Remember(avatar, chest, chestRig);
+            LastLook.RememberButt(avatar, buttRig, hipChoice);
+            UnityEngine.Object.DestroyImmediate(butt);
+            UnityEngine.Object.DestroyImmediate(main);
         }
     }
 }

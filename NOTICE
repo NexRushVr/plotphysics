@@ -168,3 +168,10 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Hip material and damping references
+- Silber et al., relaxed gluteal indentation and combined skin and fat shear: https://radiologie-uni-frankfurt.de/sites/radiologieinstitut/content/e4864/e299/e1255/e9288/thc00473_ger.pdf#page=13
+- Then et al., gluteal material response: https://doi.org/10.1016/j.jbiomech.2012.01.037
+- Wang et al., seating-model material coefficients: https://pmc.ncbi.nlm.nih.gov/articles/PMC8654536/
+- Gluteal tap damping, Table 3: https://www.mdpi.com/2077-0383/14/3/976
+- Lower-extremity free vibration: https://doi.org/10.1152/jappl.2001.90.2.412

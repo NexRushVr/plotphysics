@@ -37,6 +37,11 @@ namespace NexRush.PlotPhysics
             if (preset != null) EditorGUILayout.HelpBox(preset.text, preset.clamped ? MessageType.Warning : MessageType.None);
             if (GUILayout.Button(new GUIContent("Open the step-by-step window", "The same settings with pictures, in four steps."))) SetupWindow.Open(s.gameObject);
             SetupReport.Button(s.gameObject);
+            var butt = s.GetComponent<PlotPhysicsButt>();
+            EditorGUILayout.LabelField(SetupText.ButtLabel(SetupText.Japanese), butt ? butt.size.ToString() : SetupText.Japanese ? "オフ" : "Off");
+            if (butt && butt.support != ButtSupport.NothingTight)
+                EditorGUILayout.HelpBox(new Problem("butt_support_ignored").Sentence(SetupText.Japanese), MessageType.Info);
+            if (GUILayout.Button(SetupText.Japanese ? SetupText.ButtJapanese + "を設定" : "Set up " + SetupText.ButtEnglish)) SetupWindow.Open(s.gameObject, 2);
             bool japanese = SetupText.Japanese;
             string Label(string key, params object[] args) => SetupText.Get(key, japanese, args);
             shareSize = EditorGUILayout.ToggleLeft(Label("share_size", s.sizeMl.ToString("0")), shareSize);
@@ -44,10 +49,31 @@ namespace NexRush.PlotPhysics
             { serializedObject.ApplyModifiedProperties(); SetupReport.Clipboard(ShareLink.Write(s, shareSize)); note = Label("share_copied"); noteBad = false; offered = 0; }
             if (GUILayout.Button(new GUIContent(Label("share_see"), Label("share_tip"))))
             { serializedObject.ApplyModifiedProperties(); Application.OpenURL(ShareLink.Write(s, shareSize)); }
-            if (GUILayout.Button(new GUIContent("Paste recipe", "Fills in the settings you copied from the test page."))) { serializedObject.ApplyModifiedProperties(); Undo.RecordObject(s, "Paste recipe"); noteBad = !Paste(s, SetupReport.Copied(), out note, out offered); EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); serializedObject.Update(); stale = true; }
+            if (GUILayout.Button(new GUIContent("Paste recipe", "Fills in the settings you copied from the test page.")))
+            {
+                string text = SetupReport.Copied();
+                ShareLink share = null;
+                try { share = ShareLink.TryRead(text); } catch (Problem) { } // Paste reports the error in the inspector
+                serializedObject.ApplyModifiedProperties();
+                if (share != null && share.HasButt && !butt)
+                {
+                    SetupWindow.Open(s.gameObject, 2);
+                    EditorWindow.GetWindow<SetupWindow>().PasteButtLink(text);
+                }
+                else
+                {
+                    Undo.RecordObject(s, "Paste recipe");
+                    noteBad = !Paste(s, text, out note, out offered);
+                    EditorUtility.SetDirty(s);
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(s);
+                    serializedObject.Update();
+                    stale = true;
+                }
+            }
             if (note != null) EditorGUILayout.HelpBox(note, noteBad ? MessageType.Error : MessageType.Info);
             if (note != null && offered > 0 && GUILayout.Button("Use " + offered.ToString("0") + " mL from the recipe")) { serializedObject.FindProperty("sizeMl").floatValue = offered; note = "Size: " + s.sizeMl.ToString("0") + " > " + offered.ToString("0") + " mL."; offered = 0; }
             EditorGUILayout.Space();
+            Check("light", SetupText.Get("light", SetupText.Japanese), SetupText.Get("light_tip", SetupText.Japanese));
             Check("slider", "In-game dial", "A dial in your avatar's menu. Middle = the settings here, down = still, up = softest.");
             if (s.slider)
             {
@@ -58,7 +84,7 @@ namespace NexRush.PlotPhysics
             if (found != null && GUILayout.Button(new GUIContent("Look for clothes on the chest", "Adds garments that cover the chest and seem to hold it, a guess from their names. Check the support of each one."))) { serializedObject.ApplyModifiedProperties(); Undo.RecordObject(s, "Add clothes"); foreach (var g in Clothes.Suggest(found)) if (g.support != Support.None && s.clothes.All(c => c.item != g.item)) s.clothes.Add(g); EditorUtility.SetDirty(s); PrefabUtility.RecordPrefabInstancePropertyModifications(s); serializedObject.Update(); stale = true; }
             int linked = Clothes.Used(s).Count; if (linked > 0) Info(linked + " garment(s) change the support. With all of them off it is \"" + Presets.Label(s.support) + "\". No synced parameters; " + (linked + Clothes.Levels(s).Length) + " contacts."); else if (s.clothes.Count > 0) Info("All of these give the same support as \"" + Presets.Label(s.support) + "\", so nothing changes. Choose the support without clothes above.");
             Check("touch", "React to hands", "It gives way when a hand bumps into it. Settings of the PhysBones it replaces are kept.");
-            if (s.touch && found != null && found.ShortTouch != null) EditorGUILayout.HelpBox(found.ShortTouch, MessageType.Warning);
+            if (s.touch && !s.light && found != null && found.ShortTouch != null) EditorGUILayout.HelpBox(found.ShortTouch, MessageType.Warning);
             Check("armSwing", "Follow arm swing", "Adds the small pull of swinging arms. Costs 3 to 5 more constraints."); if (s.armSwing && found != null && !found.Arms) Info(found.NoArms);
             if (tuning = EditorGUILayout.Foldout(tuning, "Fine tuning", true))
             {
@@ -88,6 +114,23 @@ namespace NexRush.PlotPhysics
         {
             found = null; preset = null; problem = null; made = false;
             if (FinishedCopy.IsMarked(s.gameObject)) { problem = new BuildError(new Problem("finished_copy").Sentence(SetupText.Japanese), "finished_copy"); return; }
+            var butt = s.GetComponent<PlotPhysicsButt>();
+            if (butt && !butt.chest)
+            {
+                try
+                {
+                    if (!s.adultConfirmed) throw new Problem("adult_not_confirmed");
+                    var descriptor = s.GetComponent<VRCAvatarDescriptor>();
+                    if (!descriptor) throw new Problem("component_not_on_root");
+                    ButtRig.Read(s, descriptor);
+                    ButtRig.Choice(butt);
+                    ButtRig.CheckDial(butt, descriptor);
+                    Builder.CheckSdk();
+                }
+                catch (Problem p) { problem = new BuildError(p.Sentence(SetupText.Japanese), p.code); }
+                catch (BuildError e) { problem = e; }
+                return;
+            }
             try { preset = Presets.Pick(s.sizeMl, s.support, s.softness, s.damping); } catch (BuildError e) { problem = e; }
             try { found = Skeleton.Read(s); } catch (BuildError e) { if (WeightBuilder.Makes(s, e)) made = true; else problem = e; }
             if (!s.adultConfirmed) { if (problem == null) problem = new BuildError(Builder.Adult, "adult_not_confirmed"); return; }
@@ -95,7 +138,7 @@ namespace NexRush.PlotPhysics
             try
             {
                 Builder.Check(s); if (s.transform.root.GetComponentsInChildren<PlotPhysics>(true).Count(c => c.GetComponentInParent<VRCAvatarDescriptor>() == s.GetComponent<VRCAvatarDescriptor>()) > 1) throw new BuildError("There is more than one " + ToolInfo.Name + " component on this avatar. Keep one, on the root object.", "several_components");
-                string full = s.slider ? Expressions.Full(s, s.GetComponent<VRCAvatarDescriptor>()) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");
+                string full = Expressions.HasDial(s) ? Expressions.Full(s, s.GetComponent<VRCAvatarDescriptor>()) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");
             }
             catch (BuildError e) { problem = e; }
         }
@@ -121,16 +164,43 @@ namespace NexRush.PlotPhysics
                 var link = ShareLink.TryRead(text);
                 if (link != null)
                 {
+                    var hipSettings = ButtSettings.From(s.GetComponent<PlotPhysicsButt>());
+                    if (link.HasButt && hipSettings == null) throw new Problem("butt_link_confirmation");
+                    var ja = SetupText.Japanese;
+                    string Text(string key, params object[] values) => SetupText.Get(key, ja, values);
+                    var shareChanges = new List<string>();
                     foreach (var setting in Setting.All.Where(x => x.group == "recipe"))
                     {
                         var value = link.Value(setting);
                         if (value == null) continue;
                         if (setting.key == "size_ml" && Mathf.Abs(s.sizeMl / ToolInfo.DefaultSize - 1) > .001f)
                         { if (Mathf.Abs((float)value / s.sizeMl - 1) > .005f) offered = (float)value; continue; }
+                        var before = setting.get(s);
+                        if (!Setting.Same(before, value))
+                        {
+                            string label = setting.key == "size_ml" ? "size" : setting.key == "side_scale" ? "side" : setting.key == "forward_scale" ? "forward" : setting.key;
+                            object Show(object item) => item is string support ? Text("support_" + support) : item;
+                            shareChanges.Add(Text("pasted_line", Text(label), Show(before), Show(value)));
+                        }
                         setting.set(s, value);
                     }
-                    var ja = SetupText.Japanese;
-                    message = SetupText.Get("pasted", ja);
+                    bool oldButtSupport = link.HasLegacyButtSupport || link.HasButt && hipSettings.support != ButtSupport.NothingTight;
+                    Problem feelNote = null;
+                    if (link.HasButt)
+                    {
+                        var next = link.Butt(hipSettings);
+                        feelNote = next.FeelNote;
+                        next.support = ButtSupport.NothingTight;
+                        if (next.Json().ToString() != hipSettings.Json().ToString())
+                        {
+                            ButtSettings.Write(s.gameObject, next, true);
+                            shareChanges.Add(Text("butt_link_title"));
+                        }
+                    }
+                    message = shareChanges.Count == 0 ? Text("pasted_same") : Text("pasted") + "\n" + string.Join("\n", shareChanges);
+                    if (feelNote != null) message += "\n" + feelNote.Sentence(ja);
+                    if (oldButtSupport) message += "\n" + new Problem("butt_support_ignored").Sentence(ja);
+                    if (offered > 0) message += "\n" + Text("pasted_size", s.sizeMl.ToString("0"), offered.ToString("0"));
                     if (link.By != null) message += "\n" + SetupText.Get("share_by", ja, link.By);
                     if (link.Warning != null) message += "\n" + link.Warning.Sentence(ja) + " " + link.Warning.Fix(ja);
                     return true;

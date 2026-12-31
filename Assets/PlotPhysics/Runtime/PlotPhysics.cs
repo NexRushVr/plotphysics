@@ -12,7 +12,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The same without spaces, for hidden objects, the menu parameters and the temporary folder.</summary>
         public const string Id = "PlotPhysics";
         /// <summary>The full version, as in the name of the release. package.json leaves out the part about a test version.</summary>
-        public const string Version = "0.2.0-beta.5";
+        public const string Version = "0.3.0-beta.7";
         /// <summary>Size a new component starts with, in mL.</summary>
         public const float DefaultSize = 534.21f;
     }
@@ -64,6 +64,8 @@ namespace NexRush.PlotPhysics
         public float sideScale = 1;
         public float forwardScale = 1;
 
+        [Tooltip("Build without hand reactions, Dials or automatic outfit support. Uses What is worn from setup.")]
+        public bool light;
         public bool slider = true;
         [Tooltip("A second in-game dial for softness.")]
         public bool softnessDial;
@@ -75,6 +77,7 @@ namespace NexRush.PlotPhysics
 
         [Tooltip("Height of the body in metres. 0 = worked out from the avatar's view position.")]
         public float bodyHeight;
+        [HideInInspector] public bool chestDepth;
 
         public bool adultConfirmed;
         [Tooltip("Yes, this avatar may lose all its PhysBones, contacts and constraints on Android and iOS, because this tool takes it above a limit there.")]

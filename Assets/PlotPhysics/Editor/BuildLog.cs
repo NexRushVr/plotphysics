@@ -79,6 +79,32 @@ namespace NexRush.PlotPhysics
         static string N(object v) { return v is float ? ((float)v).ToString("0.###", CultureInfo.InvariantCulture) : v is bool ? (bool)v ? "on" : "off" : Convert.ToString(v, CultureInfo.InvariantCulture); }
         static string List(IEnumerable<string> x) { var a = x.ToArray(); return a.Length == 0 ? "none" : string.Join(", ", a); }
 
+        public static void Spring(string region, string settings, VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone spring)
+        {
+            bool polar = spring.limitType == VRC.Dynamics.VRCPhysBoneBase.LimitType.Polar;
+            Line(region + " rig", settings + ", pull " + N(spring.pull) + ", spring " + N(spring.spring) +
+                ", angle limit " + N(polar ? spring.maxAngleZ : spring.maxAngleX) + " deg, " + spring.transform.childCount + " branches" +
+                (polar ? ", yaw limit " + N(spring.maxAngleX) + " deg" : ""));
+        }
+
+        public static void ChestRig(PlotPhysics chest, PresetChoice choice, RigBuilder rig)
+        {
+            Spring("Chest", "softness " + N(choice.softness) + ", size " + N(chest.sizeMl) + " mL, strength " + N(chest.strength), rig.Spring);
+            if (rig.DepthSpring) Spring("Chest front-back", "World Immobile 1", rig.DepthSpring);
+        }
+
+        public static void LogButtRig(PlotPhysicsButt butt, PresetChoice choice, ButtRig.SkinTransfer transfer, RigBuilder rig)
+        {
+            string Share(float? measured) => N(measured ?? .60f) + (measured.HasValue ? " (measured)" : " (fallback)");
+            var settings = ButtSettings.Effective(butt);
+            int feel = settings.FeelIndex();
+            Spring(SetupText.ButtEnglish, (feel < 0 ? "your own" : ButtSettings.FeelNames[feel]) +
+                ", softness " + N(choice.softness) + ", bounce " + N(settings.bounce) +
+                ", size " + N(choice.usedHipDepth) + " mm, strength " + N(settings.strength) +
+                ", skin share left " + Share(transfer.left) + ", right " + Share(transfer.right), rig.Spring);
+            if (rig.ForeSpring) Spring(SetupText.ButtEnglish + " front-back", "World Immobile 1", rig.ForeSpring);
+        }
+
         public static void Settings(PlotPhysics s)
         {
             Line("Settings", string.Join(", ", Setting.All.Where(x => !x.keep && !x.key.EndsWith("_bone")).Select(x => x.key + " " + N(x.get(s))))); Line("Extra bones", s.extraBones.Count.ToString());
