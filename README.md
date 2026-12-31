@@ -141,6 +141,7 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 - **Above 985 mL,** a lively test dance reaches 64 to 104% of our targets in a loose top, least at 3,000 mL, and 85 to 127% with more support.
 - **Sideways in a hop, without a bra:** in the simulation the chest also moves sideways, by 25 to 94 mm from 534 mL up. We leave most of that out, it moves 3 to 11 mm. With linked clothes, 860 and 985 mL still swing in and out by 37 to 50 mm in step with the hop, and 635 mL (dial all the way up), 1,200 and 1,500 mL swing more than in the last version, by 5 to 21 mm.
 - **Linked clothes from about 740 to 920 mL:** while no bra or top is on, the chest hangs off by up to 8 mm as long as the avatar moves at a steady jog.
+- **Lying down or bent over,** the chest bounces less than in the simulation, and in a sports bra hardly at all.
 - Forward and back movement is smaller than what studies measured on running women. *Fine tuning* has a setting for it.
 - After a teleport of 5 m the chest can swing out by up to 75 mm, 150 mm at the softest setting, for up to 1.2 seconds. With linked clothes at 985 mL it can be 102 and 126 mm. Above 985 mL it can be 140 and 176 mm, for up to 1.8 seconds.
 - **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't.
@@ -198,6 +199,10 @@ None of the people below made, checked or endorsed PlotPhysics. Mistakes are our
 
 - **[Softform](https://github.com/zillazh3/Softform)** by zillazh3, MIT License: PhysBone presets for breasts and glutes, with gravity and touch.
 - **[OpenOPPB](https://github.com/Harukoto-Project/OpenOPPB)** by Harukoto Project, Apache-2.0: chest PhysBones with sag, squish and sway, installed from a Unity menu.
+
+### More research like this
+
+- **[oppaiXiv](https://oppaixiv.com/)** by Yu-muimi, who also made evolved-bra: a site that collects research, models and tools on this topic. For people aged 18 or older. PlotPhysics [is listed there too](https://oppaixiv.com/w/bm83gtb).
 
 ### Measurements on people
 
