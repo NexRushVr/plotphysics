@@ -371,12 +371,16 @@ pre{margin:0;padding:14px;background:var(--raise);border-radius:10px;font:14px/1
 <meta property="og:site_name" content="PlotPhysics">
 <meta property="og:title" content="PlotPhysics | Chest and butt PhysBones for VRChat">
 <meta property="og:description" content="Try chest and butt motion at different sizes and settings. PlotPhysics is a free Unity tool for setting up PhysBones on adult VRChat avatars.">
+<meta property="og:image" content="https://nexrushvr.github.io/plotphysics/images/preview.png?v=7a7d3a568eb0">
+<meta property="og:image:alt" content="PlotPhysics chest and butt physics demo for VRChat. An avatar wears a blue top with a simulation mesh on one side.">
 <meta property="og:url" content="https://nexrushvr.github.io/plotphysics/">
-<meta property="og:image" content="https://nexrushvr.github.io/plotphysics/images/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An avatar in a top. On one half, colours show how far the chest moves in the simulation.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PlotPhysics | Chest and butt PhysBones for VRChat">
+<meta name="twitter:description" content="Try chest and butt motion at different sizes and settings. PlotPhysics is a free Unity tool for setting up PhysBones on adult VRChat avatars.">
+<meta name="twitter:image" content="https://nexrushvr.github.io/plotphysics/images/preview.png?v=7a7d3a568eb0">
+<meta name="twitter:image:alt" content="PlotPhysics chest and butt physics demo for VRChat. An avatar wears a blue top with a simulation mesh on one side.">
 </head><body>
 <main id="app" class="home">
 <header><a class="brand">PlotPhysics</a><nav aria-label="Views"><a href="#setup">Choose settings</a><a href="#closer">Look closer</a></nav><div id="part-switch" role="group" aria-label="Body part"><button type="button" id="part-chest">Chest</button><button type="button" id="part-rear"></button></div></header>
@@ -1286,7 +1290,9 @@ if (typeof module !== 'undefined') module.exports = Hand</script><script>const F
   const PLACES = { setup: 'setup', closer: 'closer', measure: 'closer', real: 'closer', sources: 'closer' }
   const placeView = place => shareRoute(place) ? 'setup' : Object.hasOwn(PLACES, place) ? PLACES[place] : 'home'
   function go(place = '', quiet) {
-    const was = move(), feel = view; view = placeView(place); if (feel === view && !quiet) { if (view === 'closer' && place !== 'closer') show(place); return }
+    const was = move(), feel = view; view = placeView(place)
+    if (place === 'butt' || place === 'chest') showPart(place)
+    if (feel === view && !quiet) { if (view === 'closer' && place !== 'closer') show(place); return }
     apply(); if (was !== move() || feel !== view) paused ? replay() : cut(0)
     for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
     const b = document.querySelector('.brand'); home() ? b.removeAttribute('href') : b.setAttribute('href', '#'); $('title').textContent = view === 'setup' ? 'Choose settings' : 'Look closer'
@@ -1675,10 +1681,16 @@ if (typeof module !== 'undefined') module.exports = Hand</script><script>const F
     }
     $('rear-peak').textContent = Math.round(rearMaximum) + ' mm'
   }
-  $('part-chest').onclick = () => { rear.on = false; syncRear() }
-  $('part-rear').onclick = async () => {
-    rear.on = true
+  function choosePart(part) {
+    if (home() && !activeShare) history.replaceState(history.state, '', '#' + part)
+    showPart(part)
+  }
+  $('part-chest').onclick = () => choosePart('chest')
+  $('part-rear').onclick = () => choosePart('butt')
+  async function showPart(part) {
+    rear.on = part === 'butt'
     syncRear()
+    if (!rear.on) return
     rearDraw ||= Form.view(rearCanvas)
     if (!rearDraw) {
       $('rear-source').textContent = 'This browser needs WebGL 2 to draw the figure.'
