@@ -23,7 +23,7 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 **Is your SDK older than 3.9.0?** VCC and ALCOM then update it when you add PlotPhysics. If VRCFury is in the project, update that first, to 1.1435 or newer: older versions don't work with the newest SDK, and you can't upload until VRCFury is updated.
 
 1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
-2. Open your avatar project in VCC or ALCOM and add **PlotPhysics**. Version 0.3.0 is available on the stable channel.
+2. Open your avatar project in VCC or ALCOM and add **PlotPhysics**. Version 0.3.1 is available on the stable channel.
 
 **Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, PlotPhysics stops and says which one to delete.
 

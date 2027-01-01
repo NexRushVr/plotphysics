@@ -25,7 +25,7 @@
 **SDKが3.9.0より古い場合：** PlotPhysicsを追加すると、VCCやALCOMがSDKを更新します。プロジェクトにVRCFuryが入っているときは、先にVRCFuryを1.1435以降に更新してください。古いVRCFuryは最新のSDKで動かず、更新するまでアップロードできません。
 
 1. [NexRushのパッケージページ](https://nexrushvr.github.io/vpm/)を開き、**Add to VCC** を押します。VCCでもALCOMでも使えます。手動で追加する場合のURLは `https://nexrushvr.github.io/vpm/index.json` です。
-2. VCCまたはALCOMでアバターのプロジェクトを開き、**PlotPhysics** を追加します。バージョン0.3.0は安定版として利用できます。
+2. VCCまたはALCOMでアバターのプロジェクトを開き、**PlotPhysics** を追加します。バージョン0.3.1は安定版として利用できます。
 
 **VCCやALCOMを使わない場合：** [リリースページ](https://github.com/NexRushVr/plotphysics/releases)から `.unitypackage` をダウンロードし、Unityにドラッグします。更新するときは、先に `Assets/PlotPhysics` フォルダを削除してください。アバターの設定は残ります。導入方法はどちらか片方だけにし、両方は入れないでください。両方入っていると、PlotPhysicsは止まり、どちらを削除すればよいかを表示します。
 

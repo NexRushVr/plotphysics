@@ -95,9 +95,9 @@ namespace NexRush.PlotPhysics
                 requestedHipDepth = requestedDepth, usedHipDepth = depth,
                 tip = Sample(soft, row => row.tip, Presets.Mix),
                 bone = Sample(soft, row => row.spring, Presets.Mix),
-                normal = Sample(soft, row => row.readout, Presets.Mix),
-                firm = Sample(soft, row => row.live_readouts.OrderBy(r => r.softness).First(), Presets.Mix),
-                soft = Sample(soft, row => row.live_readouts.OrderBy(r => r.softness).Last(), Presets.Mix),
+                normal = Sample(soft, row => row.readout, MixReadout),
+                firm = Sample(soft, row => row.live_readouts.OrderBy(r => r.softness).First(), MixReadout),
+                soft = Sample(soft, row => row.live_readouts.OrderBy(r => r.softness).Last(), MixReadout),
                 upperLegWeight = Sample(soft, row => row.upper_leg_weight, Presets.Mix),
                 softness = soft, firmest = feel.First(), softest = feel.Last()
             };
@@ -154,6 +154,20 @@ namespace NexRush.PlotPhysics
             float cap = Mathf.Approximately(soft, 1) ? 55 : Mathf.Approximately(soft, 2) ? 60 : 50;
             LimitDepthMotion(choice, Sample(soft, row => row.hop_peak_mm, Presets.Mix), cap);
             return choice;
+        }
+
+        // A row without the two shaped readers adds nothing through them, so its zero is no right/left gain to blend.
+        internal static PresetReadout MixReadout(PresetReadout a, PresetReadout b, double t)
+        {
+            var mixed = Presets.Mix(a, b, t);
+            bool Shaped(PresetReadout r) => r.aim_m > r.quiet_m && r.quiet_m > 0 && r.right_gain > 0;
+            bool Without(PresetReadout r) => r.aim_m == 0 && r.quiet_m == 0 && r.aim_gain == 0 && r.quiet_gain == 0 && r.right_gain == 0;
+            if (t > 0 && t < 1)
+            {
+                if (Shaped(a) && Without(b)) mixed.right_gain = a.right_gain;
+                else if (Without(a) && Shaped(b)) mixed.right_gain = b.right_gain;
+            }
+            return mixed;
         }
 
         static PresetBone AnimeBounce(PresetBone spring, float bounce)

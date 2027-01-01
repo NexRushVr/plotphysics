@@ -3,6 +3,11 @@
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
 
+## 0.3.1
+
+- Fixed uneven left and right Butt motion with custom Softness. At 1.25, for example, the right side moved only about two thirds as far as the left. Now both sides move about the same.
+- Calm, Natural, Dance and Anime with their own Softness move as before. Your saved settings stay. The fix applies on the next build.
+
 ## 0.3.0
 
 - Install PlotPhysics through the regular VCC or ALCOM package list. The movement, saved settings and rig behavior are unchanged from 0.3.0-beta.7.

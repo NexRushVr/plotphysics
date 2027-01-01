@@ -1,7 +1,7 @@
 {
   "name": "com.nexrush.plotphysics",
   "displayName": "PlotPhysics",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "unity": "2022.3",
   "description": "Better chest physics for VRChat avatars, matched to physics research. A free Unity tool that sets up your PhysBones to move like NatuPy, a model fitted to finite-element simulations. For adult characters only.",
   "keywords": [
