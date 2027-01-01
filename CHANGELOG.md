@@ -3,6 +3,11 @@
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
 
+## 0.3.0
+
+- Install PlotPhysics through the regular VCC or ALCOM package list. The movement, saved settings and rig behavior are unchanged from 0.3.0-beta.7.
+- Added four illustrated outfit examples to the English and Japanese setup instructions.
+
 ## 0.3.0-beta.7
 
 - Butt has four Feels: Calm, Natural, Dance and Anime. Opening a scene keeps its saved settings. Its Butt motion can change on the next build, even before you apply settings again.

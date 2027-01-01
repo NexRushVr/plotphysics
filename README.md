@@ -10,7 +10,7 @@ It adds its settings to your avatar and changes nothing else. Don't like it? Del
 
 ![An avatar in a top. On one half, colours show how far the chest moves in the simulation.](docs/images/title.png)
 
-> **Test version.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version, the new skin weights and an earlier build of the present motion in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
+> **Test coverage.** Tested in Unity on test skeletons and private copies of three real avatars. The author has worn the first version, the new skin weights and an earlier build of the present motion in VRChat with a headset, on one avatar each. The motion above 985 mL was checked in Unity only. Check in step 1 that the right breast bones were found. See the [known limits](#known-limits).
 
 ### Set up Butt
 
@@ -23,8 +23,7 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 **Is your SDK older than 3.9.0?** VCC and ALCOM then update it when you add PlotPhysics. If VRCFury is in the project, update that first, to 1.1435 or newer: older versions don't work with the newest SDK, and you can't upload until VRCFury is updated.
 
 1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
-2. In the settings of VCC or ALCOM, turn on **Show pre-release packages**. PlotPhysics is a test version for now.
-3. Open your avatar project there and add **PlotPhysics**.
+2. Open your avatar project in VCC or ALCOM and add **PlotPhysics**. Version 0.3.0 is available on the stable channel.
 
 **Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, PlotPhysics stops and says which one to delete.
 
@@ -34,7 +33,7 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 
 Try it on a copy of your project first.
 
-**Upgrading to 0.3.0-beta.7?** Opening a scene keeps its saved settings. Butt motion can change on the next build, including with existing Natural, Dance and Anime settings. Set up shows a notice for retired Feels. On SDK 3.10.6 or newer, run Set up and apply it to enable the new chest front-back spring. See the [changelog](CHANGELOG.md#030-beta7).
+**Upgrading from before 0.3.0-beta.7?** Opening a scene keeps its saved settings. Butt motion can change on the next build, including with existing Natural, Dance and Anime settings. Set up shows a notice for retired Feels. On SDK 3.10.6 or newer, run Set up and apply it to enable the new chest front-back spring. See the [changelog](CHANGELOG.md#030-beta7).
 
 ## Use it
 
@@ -60,6 +59,7 @@ Choose what the character wears:
 <!-- numbers:looks -->
 | Loose low-cut top, nothing under it | Bikini | Top over a bra | Sports bra |
 | --- | --- | --- | --- |
+| ![Mannequin illustration in a low-cut top](docs/images/wear-top.png) | ![Mannequin illustration in a bikini](docs/images/wear-bikini.png) | ![Mannequin illustration in a top over a bra](docs/images/wear-bra.png) | ![Mannequin illustration in a sports bra](docs/images/wear-sports.png) |
 | *No bra, or only a loose top* | *Bikini, or a fitted stretch top* | *Bra* | *Sports bra* |
 <!-- /numbers -->
 
