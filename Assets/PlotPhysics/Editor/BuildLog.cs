@@ -41,7 +41,7 @@ namespace NexRush.PlotPhysics
         /// <summary>The whole file as text, ready to be copied, or null if there was no build yet.</summary>
         public static string Read() { try { return System.IO.File.Exists(File) ? System.IO.File.ReadAllText(File) : null; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; } }
         public static void Avatar() { if (!started) Start("another tool"); avatars++; Write("\n---- avatar " + avatars + " ----\n"); }
-        public static void Line(string name, string text) { Write(name.PadRight(20) + text + "\n"); }
+        public static void Line(string name, string text) { Write(name.PadRight(18) + "  " + text + "\n"); }
         public static void Say(Problem p) { Line(p.Stops ? "ERROR" : "Note", "[" + p.code + "] " + p.Message); }
         public static void Error(string code, string text) { Line("ERROR", "[" + (code ?? "build_failed") + "] " + text); }
 

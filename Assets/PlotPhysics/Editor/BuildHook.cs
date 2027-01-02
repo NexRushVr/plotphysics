@@ -97,7 +97,7 @@ namespace NexRush.PlotPhysics
         {
             var butt = avatar.GetComponent<PlotPhysicsButt>();
             if (butt) { BuildWithButt(avatar, s, butt, destination); return; }
-            var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); BuildLog.Line("Better weights", WeightBuilder.Said(avatar)); var k = BuildLog.Step("find the bones", () => Check(s) ?? Skeleton.Read(s)); BuildLog.Found(s, k);
+            var d = avatar.GetComponent<VRCAvatarDescriptor>(); BuildLog.Settings(s); BuildLog.Line("Smooth body weight painting", WeightBuilder.Said(avatar)); BuildLog.Line("Fix outfit weight painting", ClothesBuilder.Said(avatar)); var k = BuildLog.Step("find the bones", () => Check(s) ?? Skeleton.Read(s)); BuildLog.Found(s, k);
             var choice = BuildLog.Step("pick the motion", () => Presets.Pick(s.sizeMl, s.support, s.softness, s.damping)); BuildLog.Line("Motion", choice.text);
             foreach (var p in Api.SizeNotes(s, choice).Concat(Api.AvatarNotes(s, k, d, t => Names.Path(t, avatar.transform)))) BuildLog.Say(p);
             string full = Expressions.HasDial(s) ? Expressions.Full(s, d) : null; if (full != null && !Expressions.CanCompress) throw new BuildError(full, "parameters_full");

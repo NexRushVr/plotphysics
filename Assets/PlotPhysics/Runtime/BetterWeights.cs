@@ -8,7 +8,7 @@ namespace NexRush.PlotPhysics
     /// Optional companion of the main component, on the same object: smoother skin weights for the breast, made on the copy of the avatar that is
     /// uploaded. The avatar's own meshes are never changed. Off until the amount is above zero or something is painted.
     /// </summary>
-    [AddComponentMenu("NexRush/" + ToolInfo.Name + " better weights")]
+    [AddComponentMenu("NexRush/" + ToolInfo.Name + " Smooth body weight painting")]
     [DisallowMultipleComponent]
     public class BetterWeights : MonoBehaviour, VRC.SDKBase.IEditorOnly
     {

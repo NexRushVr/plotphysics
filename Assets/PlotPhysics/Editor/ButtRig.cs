@@ -64,6 +64,14 @@ namespace NexRush.PlotPhysics
             if (!pelvis) throw new Problem("butt_bones_missing");
             var inside = pelvis.GetComponentsInChildren<Transform>(true).Where(t => !Skeleton.InClone(t, root)).ToArray();
             var named = new[] { Left, Right }.Select(pattern => inside.Where(t => pattern.IsMatch(t.name)).ToArray()).ToArray();
+            // Only use the alternate pair on its own. Never add outputs to a recognized rig.
+            if (named.All(side => side.Length == 0))
+            {
+                named = new[] { "l", "r" }.Select(side => inside.Where(t =>
+                    Regex.IsMatch(t.name, @"\Aass[._ -]" + side + @"\z",
+                        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).ToArray()).ToArray();
+                if (named.Any(side => side.Length > 1)) throw new Problem("butt_bones_ambiguous");
+            }
             if (named.Any(side => side.Length == 0)) throw new Problem("butt_bones_missing");
             var meshes = root.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r => r.enabled && r.sharedMesh && r.sharedMesh.isReadable).ToArray();
             var weights = SkinTotals(meshes);

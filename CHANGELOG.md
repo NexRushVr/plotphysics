@@ -3,6 +3,16 @@
 Versions follow `X.Y.Z`. Test versions end in `-beta.N`.
 
 
+## 0.4.0-beta.1
+
+Test version. The stable channel stays on 0.3.1.
+
+- New: **Fix outfit weight painting** can reduce skin poking through tight clothes when the chest or Butt bounces. Add *NexRush > PlotPhysics Fix outfit weight painting* next to *PlotPhysics*, press **Look for skin**, then choose *Copy from body* for the pieces that need it. It is off until you choose a piece. Only the uploaded copy changes.
+- Limits: a few tops get a small spot at the side of the chest, sometimes without a warning, so look at your top in the game. It does not help clothes that have no room over the skin. Loose skirts are left alone. If two meshes could both be the body, the window asks which one it is. On avatars whose body is deleted under the clothes there is nothing to copy from, those pieces stay as they are.
+- Butt bones named `Ass_L` and `Ass_R` are found.
+- *Better weights* is now called *Smooth body weight painting*. Only the name changed.
+- An avatar that does not use the new option builds the same as with 0.3.1.
+
 ## 0.3.1
 
 - Fixed uneven left and right Butt motion with custom Softness. At 1.25, for example, the right side moved only about two thirds as far as the left. Now both sides move about the same.

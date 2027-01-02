@@ -166,7 +166,7 @@ namespace NexRush.PlotPhysics
             foreach (var a in free) foreach (var b in free) if (Local(a).x < 0 && Local(b).x > 0 && a.parent == b.parent && (Vector3.Scale(Local(a), new Vector3(-1, 1, 1)) - Local(b)).magnitude < 0.01f * h2) pairs.Add(new[] { a, b });
             string missing = !main[0] && !main[1] ? "No breast bones were found" : "Only the " + (main[0] ? "left" : "right") + " breast bone was found";
             var pair = pairs.Count == 1 && !main[0] && !main[1] ? pairs[0] : null; main[0] = main[1] = null;
-            throw new BuildError(missing + ". Drag the bones into \"Left bone\" and \"Right bone\"." + (pair != null ? " Is it \"" + pair[0].name + "\" and \"" + pair[1].name + "\"?" : " If the avatar has none, add the component \"" + ToolInfo.Name + " better weights\" and tick \"Add chest bones\"."), "bones_not_found") { left = pair != null ? pair[0] : null, right = pair != null ? pair[1] : null };
+            throw new BuildError(missing + ". Drag the bones into \"Left bone\" and \"Right bone\"." + (pair != null ? " Is it \"" + pair[0].name + "\" and \"" + pair[1].name + "\"?" : " If the avatar has none, add the component \"" + ToolInfo.Name + " Smooth body weight painting\" and tick \"Add chest bones\"."), "bones_not_found") { left = pair != null ? pair[0] : null, right = pair != null ? pair[1] : null };
         }
 
         bool SamePlace(Transform a, Transform b) { return (a.position - b.position).magnitude < 0.03f * Scale; }
@@ -331,7 +331,7 @@ namespace NexRush.PlotPhysics
         }
         /// <summary>Whether a mesh reaches the hands or the feet, as a body does. Only for a Humanoid rig.</summary>
         bool Ends(Hung h) { var used = new HashSet<int>(h.w.Select(x => x.boneIndex0)); return h.real.Where((b, i) => b && used.Contains(i)).Any(b => ends.Any(b.IsChildOf)); }
-        /// <summary>Looks for the person's own skin, by the same rule as the better weights. If it has no breast and no outfit brings that piece, the breast counts as cut away. missing: the mesh that is read now has none.</summary>
+        /// <summary>Looks for the person's own skin, by the same rule as the Smooth body weight painting. If it has no breast and no outfit brings that piece, the breast counts as cut away. missing: the mesh that is read now has none.</summary>
         void Person(List<Hung> all, bool missing)
         {
             var pieces = root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.sharedMesh && r.sharedMesh.isReadable && (r == skin || !InClone(r.transform))).Select(r => all.FirstOrDefault(h => h.r == r) ?? new Hung { r = r, real = r.bones, w = r.sharedMesh.boneWeights, on = new bool[0] }).Where(h => h.w.Length > 0)
@@ -406,7 +406,7 @@ namespace NexRush.PlotPhysics
         public static Transform RootOf(VRCPhysBone p) { return p.rootTransform ? p.rootTransform : p.transform; }
 
         /// <summary>
-        /// Bones of the breast that held skin before the better weights moved it to others, on the uploaded copy. Without this their PhysBones would look like those of a ribbon and stay.
+        /// Bones of the breast that held skin before the Smooth body weight painting moved it to others, on the uploaded copy. Without this their PhysBones would look like those of a ribbon and stay.
         /// </summary>
         internal static void Remember(Skeleton k) { held.RemoveWhere(t => !t); held.UnionWith(k.breastBones); }
         static readonly HashSet<Transform> held = new HashSet<Transform>(); HashSet<Transform> breastBones = new HashSet<Transform>();

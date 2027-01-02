@@ -188,7 +188,7 @@ namespace NexRush.PlotPhysics
             }
             Weights(a); Wrong("wrong_check"); Press(page, T("look_again"), Draw);
         }
-        /// <summary>What the check of the skin weights says, and what can be done about it. It only informs: better weights are a component of their own.</summary>
+        /// <summary>What the check of the skin weights says, and what can be done about it. It only informs: Smooth body weight painting are a component of their own.</summary>
         void Weights(Answer a)
         {
             var w = a.weights; var on = a.body.Has("better_weights") ? a.body["better_weights"] as JsonObject : null; if (w == null && on == null) return; Text(page, w != null ? w.Title(japanese) : T("weights"), "pp-group").name = "weights_title"; if (w != null) Text(page, WeightCheck.Text(w, japanese).Substring(w.Title(japanese).Length + 1).Trim()).name = "weights";

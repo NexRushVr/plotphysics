@@ -72,7 +72,7 @@ namespace NexRush.PlotPhysics
                         a.body.Add("dependencies_outside_folder", dependencies);
                         if (dependencies.Any(p => p.StartsWith("Assets/"))) a.problems.Add(new Problem("finished_dependencies"));
                         break;
-                    case "remove": if (keep && (d.GetComponentInChildren<PlotPhysics>(true) || d.GetComponentInChildren<BetterWeights>(true) || scene.isDirty)) Guard(a, missing, r); Clear(a, d); break;
+                    case "remove": if (keep && (d.GetComponentInChildren<PlotPhysics>(true) || d.GetComponentInChildren<BetterWeights>(true) || d.GetComponentInChildren<ClothesWeights>(true) || scene.isDirty)) Guard(a, missing, r); Clear(a, d); break;
                     default: throw Problem.With("wrong_use", "unknown command \"" + command + "\".");
                 }
                 if (a.Ok && (command == "apply" || command == "remove")) Save(a, scene, keep);
@@ -366,7 +366,7 @@ namespace NexRush.PlotPhysics
         /// <summary>Looks at a finished copy. Null when everything points somewhere and the menu is there.</summary>
         static string Flaw(GameObject copy, bool dial, int garments, string hidden = RigBuilder.Hidden, string parameter = ToolInfo.Id + "/")
         {
-            if (copy.GetComponentInChildren<PlotPhysics>(true) || copy.GetComponentInChildren<BetterWeights>(true) || copy.GetComponentInChildren<PlotPhysicsButt>(true)) return "The component is still on the copy.";
+            if (copy.GetComponentInChildren<PlotPhysics>(true) || copy.GetComponentInChildren<BetterWeights>(true) || copy.GetComponentInChildren<ClothesWeights>(true) || copy.GetComponentInChildren<PlotPhysicsButt>(true)) return "The component is still on the copy.";
             var rig = copy.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == hidden); if (!rig) return "The copy has no rig.";
             foreach (var x in rig.GetComponentsInChildren<VRCConstraintBase>(true)) { if (!x.IsActive || !x.gameObject.activeInHierarchy) return "The constraint \"" + x.name + "\" is switched off."; for (int i = 0; i < x.Sources.Count; i++) if (!x.Sources[i].SourceTransform) return "The constraint \"" + x.name + "\" has an empty source."; }
             var d = copy.GetComponent<VRCAvatarDescriptor>(); if (dial && !(d.expressionParameters && d.expressionParameters.parameters.Any(p => p.name.StartsWith(parameter)))) return "The in-game dial is missing.";
@@ -385,7 +385,7 @@ namespace NexRush.PlotPhysics
 
         static void Clear(Answer a, VRCAvatarDescriptor d)
         {
-            foreach (var c in d.GetComponentsInChildren<PlotPhysics>(true).Cast<Component>().Concat(d.GetComponentsInChildren<BetterWeights>(true)).Concat(d.GetComponentsInChildren<PlotPhysicsButt>(true)))      // better weights do nothing on their own; the file with the brush strokes stays in the project
+            foreach (var c in d.GetComponentsInChildren<PlotPhysics>(true).Cast<Component>().Concat(d.GetComponentsInChildren<BetterWeights>(true)).Concat(d.GetComponentsInChildren<ClothesWeights>(true)).Concat(d.GetComponentsInChildren<PlotPhysicsButt>(true)))      // Smooth body weight painting do nothing on their own; the file with the brush strokes stays in the project
             {
                 if (PrefabUtility.IsPartOfPrefabInstance(c) && !PrefabUtility.IsAddedComponentOverride(c)) a.problems.Add(new Problem("component_in_prefab", PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(c)));
                 Undo.DestroyObjectImmediate(c); a.changed = true;

@@ -75,6 +75,8 @@ Move the slider or type the number. The sizes with settings of their own are und
 
 This compares volume only. It is **not a bra size**.
 
+In our simulation, a very large chest without a bra rises less on stairs and big hops than NatuPy predicts.
+
 You don't need an exact number. Pick the nearest size, finish, look at the preview, then come back and try the next one.
 
 ## Step 3: Feel
@@ -141,8 +143,8 @@ Later PlotPhysics fixes reach the original setup through updates. To pass a fix 
 Skin weights say how far the skin follows each bone. Step 1 checks those of the chest and tells you what it thinks. It only looks.
 
 - *Fine:* leave them as they are. New weights would not look better.
-- *Could be better:* finish the four steps first. Then click your avatar, press *Add Component* and choose *NexRush > PlotPhysics better weights*. Move the slider **New weights (%)** to 100 and compare **Before** and **After** in the Scene view. 0 takes you back.
-- *No breast weights:* the same component can make them. If the avatar has no chest bones at all, add the two components yourself: *NexRush > PlotPhysics*, where you tick **This character is an adult**, and *NexRush > PlotPhysics better weights*, where you tick **Add chest bones**. After that the window works as usual.
+- *Could be better:* finish the four steps first. Then click your avatar, press *Add Component* and choose *NexRush > PlotPhysics Smooth body weight painting*. Move the slider **New weights (%)** to 100 and compare **Before** and **After** in the Scene view. 0 takes you back.
+- *No breast weights:* the same component can make them. If the avatar has no chest bones at all, add the two components yourself: *NexRush > PlotPhysics*, where you tick **This character is an adult**, and *NexRush > PlotPhysics Smooth body weight painting*, where you tick **Add chest bones**. After that the window works as usual.
 - *Not checked:* if the window names *Read/Write*, turn it on in the import settings of the model, then press **Look again**.
 - *Body cut away under the clothes?* Many finished avatars have that. Then the chest weights can't be checked, and new weights have no effect: skin and clothes stay as they are. If each side has more than one bone, the tool can't read how they share the movement either. It then uses a safe guess and tells you in step 4. Does the chest move well? Then nothing has to be done.
 
@@ -166,9 +168,31 @@ Good to know:
 - The weights fit the body shape you upload. If you make the chest much smaller with a slider in the game, they fit a little less well.
 - For chests above 985 mL, the check and the new weights use the pattern of 985 mL.
 
+## Clothes that let skin through
+
+Tight clothes can let skin poke through when the chest or Butt bounces. **Fix outfit weight painting** makes a garment move like the skin below it. Try it only if you see skin come through.
+
+1. Click your avatar, press *Add Component* and choose *NexRush > PlotPhysics Fix outfit weight painting*. It goes on the same object as *PlotPhysics*.
+2. Press **Look for skin**. It tries every piece in motion. This takes about a minute or two, and you can cancel.
+3. Press the button *Fix these* to set *Copy from body* on the pieces that show skin, or choose it for a piece yourself. Compare *Before* and *After* in the Scene view.
+4. Upload as usual, then look at your top in the game.
+
+Each piece has three choices: *Leave as it is*, *Copy from body* and *Keep stiff*, for armour and other hard parts. Nothing changes until you choose. Only the uploaded copy changes; your outfit files stay as they are. The list for the Butt shows when the Butt is on.
+
+Good to know:
+
+- A few tops get a small spot at the side of the chest, sometimes without a warning. Look at your top in the game.
+- It does not help clothes that have no room over the skin.
+- Loose skirts are left alone. Clothes that move on bones of their own are hardly helped.
+- A top reduced to a quarter of its triangles may need more room over the skin.
+- If two meshes could both be the body, the window asks which one it is.
+- On avatars whose body is deleted under the clothes there is nothing to copy from, those pieces stay as they are.
+
 ## In VRChat
 
 Open your Action Menu and find PlotPhysics. The middle of the dial is what you set in Unity. Down is still, up is softest.
+
+In a replay test, a smaller scaled avatar's chest reacted more sharply to sudden stops and falls. On a much larger one it reacted more softly.
 
 Turn it all the way up once, in front of a mirror, and check that no skin pokes through your clothes. If it does, lower the strength or choose more support.
 
@@ -181,7 +205,7 @@ First press **Test the upload** in step 4. It checks your avatar and says what t
 | **1. Nothing moves** | The dial is all the way down, **Strength** is 0, or the upload is older than your change. Modular Avatar's *Manual bake* also leaves PlotPhysics out. | Turn the dial to the middle. Press **Preview** in Unity. If it moves there, upload again the normal way. |
 | **2. The upload stops** | PlotPhysics stops when it would have to guess, for example when several bones could be the chest or the dial doesn't fit into the avatar's 256 synced bits. | Press **Test the upload** and follow the message. Dial doesn't fit? Turn off **A dial in my in-game menu**, or free some parameters. If the test goes well but the upload stops, it was probably another tool: look for the first red line in the Console. Does it say that the avatar already has another breast physics add-on? Then use only one of the two. |
 | **3. The wrong part moves, or only one side** | The bones were found by their names, and the names were misleading. | In step 1, drag the right bones into **Left bone** and **Right bone**. |
-| **4. Clothes swing on their own, or skin pokes through** | The outfit has its own PhysBones on chest bones with other names, so it moves twice. Or it was made for less movement. | Click your avatar and look at the PlotPhysics component: is the outfit's chest PhysBone in the list of those that are replaced? If not, remove it from the outfit, in a copy of your project. For skin, lower **Strength** or choose more support. |
+| **4. Clothes swing on their own, or skin pokes through** | The outfit has its own PhysBones on chest bones with other names, so it moves twice. Or it was made for less movement. | Click your avatar and look at the PlotPhysics component: is the outfit's chest PhysBone in the list of those that are replaced? If not, remove it from the outfit, in a copy of your project. For skin, lower **Strength** or choose more support. For a tight garment, try [Fix outfit weight painting](#clothes-that-let-skin-through). |
 | **5. The support doesn't change with the clothes** | The garment isn't linked, or your menu only makes it invisible. | Link it in step 3 under **More options**. Your menu has to switch the garment's object on and off. |
 | **6. A menu toggle no longer switches off** | The avatar mixes animations with *Write Defaults* on and off. PlotPhysics uses the setting that most of your avatar uses. | Duplicate your avatar with Ctrl+D, hide the original, press **Take it off** for the copy and try it in Play mode. Still stuck? Then the mix was there before. If you use VRCFury, its *Fix Write Defaults* can repair it. Only stuck with PlotPhysics? Please report it. |
 | **7. Too much or too little, or wrong after a body slider** | The size is fixed when you set it up. It doesn't follow a chest slider in your game menu. | Set the slider the way you wear it, press **Measure my avatar** again, then **Update my avatar**. Use the dial for small changes in the game. |

@@ -16,7 +16,7 @@ namespace NexRush.PlotPhysics
     internal class WeightHook : IVRCSDKPreprocessAvatarCallback, IVRCSDKPostprocessAvatarCallback
     {
         public int callbackOrder { get { return -12001; } }
-        public bool OnPreprocessAvatar(GameObject avatar) { if (!Application.isPlaying && avatar.GetComponentInChildren<BetterWeights>(true)) { WeightBuilder.DeleteAll(); BuildLog.Start("upload or test build"); } return WeightBuilder.TryBuild(avatar); }
+        public bool OnPreprocessAvatar(GameObject avatar) { if (!Application.isPlaying && (avatar.GetComponentInChildren<BetterWeights>(true) || avatar.GetComponentInChildren<ClothesWeights>(true))) { WeightBuilder.DeleteAll(); BuildLog.Start("upload or test build"); } return WeightBuilder.TryBuild(avatar); }
         public void OnPostprocessAvatar() { if (!Application.isPlaying) WeightBuilder.DeleteAll(); }
     }
 
@@ -32,7 +32,7 @@ namespace NexRush.PlotPhysics
     internal static class WeightBuilder
     {
         public const string Temp = "Assets/_" + ToolInfo.Id + "TempWeights";
-        public static void DeleteAll() { if (AssetDatabase.IsValidFolder(Temp)) AssetDatabase.DeleteAsset(Temp); }
+        public static void DeleteAll() { TempClean.Delete(Temp); }
 
         /// <summary>What this step did on a copy, for the build log. The main step starts a new log after this one.</summary>
         public static string Said(GameObject avatar) { string t; return said.TryGetValue(avatar.GetInstanceID(), out t) ? t : "off"; }
@@ -40,7 +40,8 @@ namespace NexRush.PlotPhysics
         /// <summary>Whether this step makes what the main tool misses on this avatar: chest bones, or skin that follows them.</summary>
         internal static bool Makes(PlotPhysics s, BuildError e) { var b = s.GetComponent<BetterWeights>(); return b && (e.code == "bones_not_found" && b.addBones || e.code == "bones_without_skin" && (b.amount > 0 || b.paint && b.paint.Any)); }
 
-        public static bool TryBuild(GameObject avatar, string destination = null)
+        public static bool TryBuild(GameObject avatar, string destination = null) { return BuildWeights(avatar, destination) && ClothesBuilder.TryBuild(avatar, destination); }
+        static bool BuildWeights(GameObject avatar, string destination)
         {
             var b = avatar.GetComponentInChildren<BetterWeights>(true); if (!b) return true; var clock = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -59,11 +60,12 @@ namespace NexRush.PlotPhysics
         public static string Lost(string mesh) { return WeightText.In(false, "lost", mesh); }
 
         /// <summary>Works everything out for an avatar and changes nothing.</summary>
-        public static WeightMaker Read(PlotPhysics s, BetterWeights b)
+        public static WeightMaker Read(PlotPhysics s, BetterWeights b) { return Read(s, b, ClothesBuilder.Leave(s, b.leave)); }
+        public static WeightMaker Read(PlotPhysics s, BetterWeights b, ICollection<SkinnedMeshRenderer> leave)
         {
             if (!s.adultConfirmed) throw new BuildError(Builder.Adult, "adult_not_confirmed"); Skeleton k = null;
             try { k = Skeleton.Read(s); } catch (BuildError e) { if (e.code != "bones_not_found" || !b.addBones) throw; }
-            return k != null ? new WeightMaker(WeightRig.From(k, s), b.amount, b.clothes, b.paint, b.leave) { bones = k } : new WeightMaker(WeightRig.Bare(s), 1, b.clothes, b.paint, b.leave);
+            return k != null ? new WeightMaker(WeightRig.From(k, s), b.amount, b.clothes, b.paint, leave) { bones = k } : new WeightMaker(WeightRig.Bare(s), 1, b.clothes, b.paint, leave);
         }
         /// <summary>
         /// Puts the new meshes on this avatar, which must be the uploaded copy. The main tool shares the movement between bones by looking at the skin weights,
@@ -74,7 +76,7 @@ namespace NexRush.PlotPhysics
             if (!m.rig.target[0]) m.AddBones(); m.Apply(keep); if (m.bones == null) return; Skeleton.Remember(m.bones); if (s.extraBones.Count > 0) return;
             s.leftBone = m.bones.main[0]; s.rightBone = m.bones.main[1]; foreach (var side in m.bones.outputs) foreach (var o in side) s.extraBones.Add(new OutputBone { bone = o.bone, follow = o.Part(s.support) });
         }
-        static void Keep(Mesh m, string destination)
+        internal static void Keep(Mesh m, string destination)
         {
             if (Application.isPlaying) return;
             if (destination != null) { AssetDatabase.CreateAsset(m, AssetDatabase.GenerateUniqueAssetPath(destination + "/Mesh.asset")); return; }
@@ -128,7 +130,7 @@ namespace NexRush.PlotPhysics
         public static WeightReport Apply(GameObject avatar, float amount, bool clothes, bool addBones)
         {
             var old = avatar ? avatar.GetComponent<BetterWeights>() : null; var r = Plan(avatar, amount, clothes, addBones, old ? old.paint : null, old ? old.leave : null); if (!r.ok) return r;
-            var b = old ? old : Undo.AddComponent<BetterWeights>(avatar); Undo.RecordObject(b, "Better weights"); b.amount = amount; b.clothes = clothes; b.addBones = addBones; EditorUtility.SetDirty(b); PrefabUtility.RecordPrefabInstancePropertyModifications(b); return r;
+            var b = old ? old : Undo.AddComponent<BetterWeights>(avatar); Undo.RecordObject(b, "Smooth body weight painting"); b.amount = amount; b.clothes = clothes; b.addBones = addBones; EditorUtility.SetDirty(b); PrefabUtility.RecordPrefabInstancePropertyModifications(b); return r;
         }
         /// <summary>JSON in, JSON out: {"avatar":"name","amount":1,"clothes":true,"addBones":false}. For the commands weights_plan and weights_apply.</summary>
         public static string PlanJson(string json) { Input i; var g = Find(json, out i); var b = g ? g.GetComponent<BetterWeights>() : null; return JsonUtility.ToJson(Plan(g, i.amount, i.clothes, i.addBones, b ? b.paint : null, b ? b.leave : null), true); }

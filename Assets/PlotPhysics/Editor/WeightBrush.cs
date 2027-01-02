@@ -56,7 +56,7 @@ namespace NexRush.PlotPhysics
         /// <summary>Reads the avatar again, only when something other than the slider or the strokes has changed, and never while something is being dragged.</summary>
         void Look(PlotPhysics s)
         {
-            if (painting && maker != null || GUIUtility.hotControl != 0 || Event.current != null && Event.current.type != EventType.Layout) return; string now = EditorJsonUtility.ToJson(s) + B.clothes + B.addBones + string.Join(",", B.leave.Select(x => x ? x.GetInstanceID() : 0)); if (now == settings) return; settings = now; stopped = ""; cut = false; look = null; maker = null; strokes = null;
+            if (painting && maker != null || GUIUtility.hotControl != 0 || Event.current != null && Event.current.type != EventType.Layout) return; string now = EditorJsonUtility.ToJson(s) + B.clothes + B.addBones + string.Join(",", B.leave.Select(x => x ? x.GetInstanceID() : 0)) + ClothesBuilder.Key(s); if (now == settings) return; settings = now; stopped = ""; cut = false; look = null; maker = null; strokes = null;
             try { var keep = B.paint; B.paint = null; try { maker = WeightBuilder.Read(s, B); } finally { B.paint = keep; } if (maker.bones != null) look = WeightCheck.Run(maker.bones, s.sizeMl); } catch (BuildError e) { stopped = Weights.Say(e); cut = e.code == WeightMaker.CutAway; } catch (Exception e) { stopped = e.GetType().Name + ": " + e.Message; Debug.LogException(e); }
         }
 

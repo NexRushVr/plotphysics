@@ -59,7 +59,7 @@ namespace NexRush.PlotPhysics
         {
             bool known = r.verdict == Better || r.verdict == Fine; return new JsonObject { { "verdict", r.verdict }, { "reason", r.reason }, { "gain_mm_no_support", known ? (object)Math.Round(Math.Max(0, r.gainNoSupportMm), 1) : null }, { "gain_mm_bra", known ? (object)Math.Round(Math.Max(0, r.gainBraMm), 1) : null }, { "tip_follows", known ? (object)Math.Round((double)r.tipFollows, 2) : null }, { "left_right_differ", r.uneven }, { "mesh", r.mesh }, { "text", Text(r, false) } };
         }
-        /// <summary>Everything in a few sentences, for the window: title, why, what better weights would bring.</summary>
+        /// <summary>Everything in a few sentences, for the window: title, why, what Smooth body weight painting would bring.</summary>
         public static string Text(Result r, bool japanese) { return string.Join(japanese ? "" : " ", new[] { r.Title(japanese) + (japanese ? "。" : "."), r.Why(japanese), r.Gain(japanese), r.Note(japanese) }.Where(x => x != "").ToArray()); }
 
         /// <summary>For an avatar with the component on it. Problems other than missing breast bones are thrown as BuildError, as everywhere in the tool.</summary>

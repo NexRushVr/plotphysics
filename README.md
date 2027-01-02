@@ -23,7 +23,7 @@ You need Unity 2022.3 and the VRChat Avatars SDK 3.9.0 or newer. Nothing else. B
 **Is your SDK older than 3.9.0?** VCC and ALCOM then update it when you add PlotPhysics. If VRCFury is in the project, update that first, to 1.1435 or newer: older versions don't work with the newest SDK, and you can't upload until VRCFury is updated.
 
 1. Open the [NexRush package page](https://nexrushvr.github.io/vpm/) and press **Add to VCC**. This works for VCC and for ALCOM. By hand, the address is `https://nexrushvr.github.io/vpm/index.json`.
-2. Open your avatar project in VCC or ALCOM and add **PlotPhysics**. Version 0.3.1 is available on the stable channel.
+2. Open your avatar project in VCC or ALCOM and add **PlotPhysics**. Version 0.3.1 is available on the stable channel. To try the test version 0.4.0-beta.1, turn on **Show pre-release packages** in the settings of VCC or ALCOM.
 
 **Without VCC or ALCOM:** download the `.unitypackage` from the [releases](https://github.com/NexRushVr/plotphysics/releases) and drag it into Unity. To update it, delete the folder `Assets/PlotPhysics` first. The settings on your avatars stay. Install it one way only, never both: with both in the project, PlotPhysics stops and says which one to delete.
 
@@ -75,9 +75,13 @@ One bone per side works. So do two or three in a row, a main bone with a smaller
 
 ### Skin weights
 
-Step 1 also checks how far the skin follows the chest bones, and says whether that suits realistic motion. Fine? Then leave your weights as they are. If not, the component **PlotPhysics better weights** can smooth them on the uploaded copy. It can also add chest bones to an avatar that has none. [How it works](GUIDE.md#skin-weights)
+Step 1 also checks how far the skin follows the chest bones, and says whether that suits realistic motion. Fine? Then leave your weights as they are. If not, the component **PlotPhysics Smooth body weight painting** can smooth them on the uploaded copy. It can also add chest bones to an avatar that has none. [How it works](GUIDE.md#skin-weights)
 
 Prefer Blender? An [add-on](BLENDER.md) does the same there.
+
+### Skin through clothes
+
+**Fix outfit weight painting** can reduce skin poking through tight clothes when the chest or Butt bounces. Add it as a component, choose the pieces, and only the uploaded copy changes. It is off until you choose a piece. Look at your top in the game. [How it works](GUIDE.md#clothes-that-let-skin-through)
 
 ### In VRChat
 
@@ -161,11 +165,10 @@ The avatars come from one PC and are not a random sample. In 64 of 12,312 single
 - **New skin weights** bring next to nothing in a sports bra. Clothes stay in step with them, no more: clothes that never fitted stay that way. For chests above 985 mL they use the pattern of 985 mL, and the check in step 1 may call weights fine that aren't.
 - Skin doesn't ripple and hands leave no dents.
 - The outside of loose skirts doesn’t follow Butt motion yet.
+- **Fix outfit weight painting:** A few tops get a small spot at the side of the chest, sometimes without a warning. Look at your top in the game. It does not help clothes that have no room over the skin. Loose skirts are left alone. Clothes that move on bones of their own are hardly helped. A top reduced to a quarter of its triangles may need more room over the skin. If two meshes could both be the body, the window asks which one it is. On avatars whose body is deleted under the clothes there is nothing to copy from, those pieces stay as they are.
 - Clothes move along when they follow the same bones. Check for skin poking through with the dial turned all the way up.
 - Modular Avatar's *Manual bake* leaves PlotPhysics out. Use Play or a normal upload.
 - Does your avatar's own animator have a broken link? Unity then repeats its red line for our copy: "Broken text PPtr in file(Assets/_PlotPhysicsTemp/…". It does no harm.
-
-**Later:** help with clothes that let skin poke through.
 
 ## What happens to the PhysBones you have
 

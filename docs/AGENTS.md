@@ -82,7 +82,7 @@ Replace `recipe` with `share_link` to retain unspecified size and options. Rule 
 
 With `recipe`, any other key you leave out goes back to normal. To change one thing, send `installed.recipe` and `installed.options` from `inspect` with that change. [All keys](https://github.com/NexRushVr/plotphysics/blob/main/Assets/PlotPhysics/Editor/Api.schema.json).
 
-**Skin weights:** pass on `weights.text`. If `weights.verdict` is `fine` or `unknown`, leave them. Otherwise the person can add the component [PlotPhysics better weights](https://github.com/NexRushVr/plotphysics/blob/main/GUIDE.md#skin-weights).
+**Skin weights:** pass on `weights.text`. If `weights.verdict` is `fine` or `unknown`, leave them. Otherwise the person can add the component [PlotPhysics Smooth body weight painting](https://github.com/NexRushVr/plotphysics/blob/main/GUIDE.md#skin-weights).
 
 ## Problem codes
 
@@ -115,7 +115,8 @@ Each problem has `code`, `severity`, `message` and `fix`. Stop on errors. Explai
 | `not_installed` `settings_differ` | `plan` and `apply`, or compare |
 | `mobile_limits` | Show the message and ask. Only after a clear yes: `"mobile_loss_accepted": true` in `options` |
 | `mobile_limits_build` | Ask: `touch` off saves 2 PhysBones |
-| `weights_not_readable` `weights_no_body` `weights_no_skin` `weights_no_shape` `weights_need_humanoid` `weights_failed` `component_missing` | Better weights: do what `fix` says |
+| `weights_not_readable` `weights_no_body` `weights_no_skin` `weights_no_shape` `weights_need_humanoid` `weights_failed` `component_missing` | Smooth body weight painting: do what `fix` says |
+| `clothes_failed` | Fix outfit weight painting: set the garments to Leave as it is, and report it |
 | `other_breast_physics` `installed_twice` `sdk_too_old` `save_would_lose_data` `play_mode` `several_components` `component_not_on_root` `root_scale_uneven` | Ask the person to correct it in Unity |
 | `wrong_use` `input_not_found` `output_not_writable` `json_invalid` `schema_not_supported` `unknown_key` `wrong_type` `recipe_missing` `recipe_incomplete` `recipe_newer` `support_unknown` `value_out_of_range` | Correct your call or `in.json` |
 | `fx_not_supported` `install_broken` `backup_failed` `save_failed` `build_failed` `internal_error` | Stop, show the message |
